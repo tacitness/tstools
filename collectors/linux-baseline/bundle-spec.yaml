@@ -1,0 +1,41 @@
+name: 'linux-baseline'
+display_name: 'Linux Baseline'
+version: '0.1.0'
+status: 'metadata-preview'
+summary: 'Collects Linux host baseline facts used to assess hardening posture before deeper compliance mapping.'
+safety_level: 'Level 3: host configuration and hardening signals'
+schema_version: '2026.05'
+bundle_schema_version: '2026.05'
+platforms:
+  - 'Ubuntu'
+  - 'Debian-family Linux'
+  - 'RHEL-family Linux'
+bundle_contents:
+  - 'bundle.json'
+  - 'manifest.json'
+  - 'checksums.sha256'
+  - 'collector.log'
+  - 'raw/'
+  - 'normalized/'
+  - 'reports/'
+  - 'redaction/'
+  - 'signatures/'
+collects:
+  - 'OS release, kernel, package, service, and account posture metadata'
+  - 'Filesystem, mount, network listener, and firewall summaries'
+  - 'Selected security configuration files and normalized findings'
+  - 'Collector log, manifest, and checksums'
+does_not_collect:
+  - 'Private keys or credential stores'
+  - 'User home directory contents'
+  - 'Application databases'
+download:
+  package_format: 'shell collector bundle'
+  artifact_url: null
+  checksum_sha256: 'pending-release-sha256'
+  signature_url: null
+  signing_status: 'placeholder-pending-signed-release'
+  public_key_ref: 'https://github.com/tacitness/tstools/tree/main/signing'
+source_references:
+  - 'docs/strategies/cmmc-stig-diagnostics-saas-platform.md'
+  - 'docs/strategies/tacitsoft-full-spectrum-strategy-map.md'

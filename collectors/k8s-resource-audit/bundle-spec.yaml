@@ -1,0 +1,39 @@
+name: 'k8s-resource-audit'
+display_name: 'Kubernetes Resource Audit'
+version: '0.1.0'
+status: 'metadata-preview'
+summary: 'Collects Kubernetes resource, workload, namespace, and scheduling signals for a production-readiness diagnostic bundle.'
+safety_level: 'Level 2: cluster configuration inventory'
+schema_version: '2026.05'
+bundle_schema_version: '2026.05'
+platforms:
+  - 'Kubernetes'
+bundle_contents:
+  - 'bundle.json'
+  - 'manifest.json'
+  - 'checksums.sha256'
+  - 'collector.log'
+  - 'raw/'
+  - 'normalized/'
+  - 'reports/'
+  - 'redaction/'
+  - 'signatures/'
+collects:
+  - 'Cluster and namespace resource inventory'
+  - 'Workload requests, limits, replicas, and scheduling metadata'
+  - 'Service, ingress, storage, and configuration references'
+  - 'Diagnostic logs produced by the collector run'
+does_not_collect:
+  - 'Kubernetes Secret values'
+  - 'Container filesystem contents'
+  - 'Live workload traffic'
+download:
+  package_format: 'tacitdiag module'
+  artifact_url: null
+  checksum_sha256: 'pending-release-sha256'
+  signature_url: null
+  signing_status: 'placeholder-pending-signed-release'
+  public_key_ref: 'https://github.com/tacitness/tstools/tree/main/signing'
+source_references:
+  - 'docs/strategies/cmmc-stig-diagnostics-saas-platform.md'
+  - 'docs/strategies/tacitsoft-full-spectrum-strategy-map.md'

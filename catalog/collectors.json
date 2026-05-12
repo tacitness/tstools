@@ -1,0 +1,165 @@
+{
+    "schema_version": "2026.05",
+    "bundle_schema_version": "2026.05",
+    "metadata_endpoint": "/diagnostics/collectors.json",
+    "bundle_contents": [
+        "bundle.json",
+        "manifest.json",
+        "checksums.sha256",
+        "collector.log",
+        "raw/",
+        "normalized/",
+        "reports/",
+        "redaction/",
+        "signatures/"
+    ],
+    "inspect_before_upload": [
+        "Open bundle.json and confirm the collector name, version, creation time, platform, and sensitive-data flag.",
+        "Review manifest.json and checksums.sha256 so the file list and hashes match the generated bundle.",
+        "Inspect raw/ and normalized/ for secrets, tokens, keys, customer data, or other material that should be redacted before upload.",
+        "Read collector.log for command failures or skipped checks before sharing the bundle."
+    ],
+    "collectors": [
+        {
+            "slug": "k8s-resource-audit",
+            "name": "Kubernetes Resource Audit",
+            "version": "0.1.0",
+            "status": "metadata-preview",
+            "safety_level": "Level 2: cluster configuration inventory",
+            "summary": "Collects Kubernetes resource, workload, namespace, and scheduling signals for a production-readiness diagnostic bundle.",
+            "platforms": [
+                "Kubernetes"
+            ],
+            "collects": [
+                "Cluster and namespace resource inventory",
+                "Workload requests, limits, replicas, and scheduling metadata",
+                "Service, ingress, storage, and configuration references",
+                "Diagnostic logs produced by the collector run"
+            ],
+            "does_not_collect": [
+                "Kubernetes Secret values",
+                "Container filesystem contents",
+                "Live workload traffic"
+            ],
+            "download": {
+                "artifact_url": null,
+                "package_format": "tacitdiag module",
+                "checksum_sha256": "pending-release-sha256",
+                "signature_url": null,
+                "signing_status": "placeholder-pending-signed-release",
+                "public_key_ref": "https://github.com/tacitness/tstools/tree/main/signing"
+            },
+            "source_references": [
+                "docs/strategies/cmmc-stig-diagnostics-saas-platform.md",
+                "docs/strategies/tacitsoft-full-spectrum-strategy-map.md"
+            ]
+        },
+        {
+            "slug": "linux-baseline",
+            "name": "Linux Baseline",
+            "version": "0.1.0",
+            "status": "metadata-preview",
+            "safety_level": "Level 3: host configuration and hardening signals",
+            "summary": "Collects Linux host baseline facts used to assess hardening posture before deeper compliance mapping.",
+            "platforms": [
+                "Ubuntu",
+                "Debian-family Linux",
+                "RHEL-family Linux"
+            ],
+            "collects": [
+                "OS release, kernel, package, service, and account posture metadata",
+                "Filesystem, mount, network listener, and firewall summaries",
+                "Selected security configuration files and normalized findings",
+                "Collector log, manifest, and checksums"
+            ],
+            "does_not_collect": [
+                "Private keys or credential stores",
+                "User home directory contents",
+                "Application databases"
+            ],
+            "download": {
+                "artifact_url": null,
+                "package_format": "shell collector bundle",
+                "checksum_sha256": "pending-release-sha256",
+                "signature_url": null,
+                "signing_status": "placeholder-pending-signed-release",
+                "public_key_ref": "https://github.com/tacitness/tstools/tree/main/signing"
+            },
+            "source_references": [
+                "docs/strategies/cmmc-stig-diagnostics-saas-platform.md",
+                "docs/strategies/tacitsoft-full-spectrum-strategy-map.md"
+            ]
+        },
+        {
+            "slug": "ubuntu-stig-preflight",
+            "name": "Ubuntu STIG Preflight",
+            "version": "0.1.0",
+            "status": "metadata-preview",
+            "safety_level": "Level 3: STIG readiness evidence preview",
+            "summary": "Prepares Ubuntu systems for STIG and CMMC readiness review without applying remediation changes.",
+            "platforms": [
+                "Ubuntu 20.04",
+                "Ubuntu 22.04",
+                "Ubuntu 24.04"
+            ],
+            "collects": [
+                "Ubuntu release, package, service, and kernel configuration facts",
+                "USG/SCC/STIG readiness inputs where present",
+                "Authentication, endpoint agent, and rollout-risk indicators",
+                "Evidence checklist inputs for review tooling"
+            ],
+            "does_not_collect": [
+                "Password hashes",
+                "Private SSH keys",
+                "Automatic remediation output"
+            ],
+            "download": {
+                "artifact_url": null,
+                "package_format": "shell collector bundle",
+                "checksum_sha256": "pending-release-sha256",
+                "signature_url": null,
+                "signing_status": "placeholder-pending-signed-release",
+                "public_key_ref": "https://github.com/tacitness/tstools/tree/main/signing"
+            },
+            "source_references": [
+                "docs/strategies/cmmc-stig-diagnostics-saas-platform.md",
+                "docs/strategies/tacitsoft-full-spectrum-strategy-map.md"
+            ]
+        },
+        {
+            "slug": "cmmc-evidence-prep",
+            "name": "CMMC Evidence Prep",
+            "version": "0.1.0",
+            "status": "metadata-preview",
+            "safety_level": "Level 3: compliance evidence preparation",
+            "summary": "Builds a reviewable evidence-prep bundle for CMMC readiness, control-impact mapping, and documentation planning.",
+            "platforms": [
+                "Linux",
+                "CMMC Level 2 evidence workflows"
+            ],
+            "collects": [
+                "Host and control-mapping evidence inputs",
+                "Policy, configuration, and audit-readiness file references",
+                "POA&M and evidence checklist preparation metadata",
+                "Bundle manifest, checksums, and collector logs"
+            ],
+            "does_not_collect": [
+                "Full policy repositories by default",
+                "Customer proprietary evidence unless explicitly added",
+                "Assessment submissions to third-party systems"
+            ],
+            "download": {
+                "artifact_url": null,
+                "package_format": "shell collector bundle",
+                "checksum_sha256": "pending-release-sha256",
+                "signature_url": null,
+                "signing_status": "placeholder-pending-signed-release",
+                "public_key_ref": "https://github.com/tacitness/tstools/tree/main/signing"
+            },
+            "source_references": [
+                "docs/strategies/cmmc-stig-diagnostics-saas-platform.md",
+                "docs/strategies/tacitsoft-full-spectrum-strategy-map.md"
+            ]
+        }
+    ]
+}
