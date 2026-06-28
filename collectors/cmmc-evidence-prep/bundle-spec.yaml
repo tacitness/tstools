@@ -2,7 +2,7 @@ name: 'cmmc-evidence-prep'
 display_name: 'CMMC Evidence Prep'
 version: '0.1.0'
 status: 'metadata-preview'
-summary: 'Builds a reviewable evidence-prep bundle for CMMC readiness, control-impact mapping, and documentation planning.'
+summary: 'Builds a control-family-oriented evidence-prep bundle for CMMC Level 2 readiness, audit artifact planning, and later control mapping.'
 safety_level: 'Level 3: compliance evidence preparation'
 schema_version: '2026.05'
 bundle_schema_version: '2026.05'
@@ -20,9 +20,9 @@ bundle_contents:
   - 'redaction/'
   - 'signatures/'
 collects:
-  - 'Host and control-mapping evidence inputs'
-  - 'Policy, configuration, and audit-readiness file references'
-  - 'POA&M and evidence checklist preparation metadata'
+  - 'Control-family evidence inputs for access control, audit logging, configuration management, identification/authentication, incident response, maintenance, media protection, personnel security, physical protection, risk assessment, security assessment, situational awareness, system communications protection, and system/information integrity'
+  - 'Policy, procedure, configuration, and audit-readiness file references'
+  - 'Evidence ownership, system boundary, and POA&M preparation metadata'
   - 'Bundle manifest, checksums, and collector logs'
 does_not_collect:
   - 'Full policy repositories by default'
@@ -32,6 +32,8 @@ download:
   package_format: 'shell collector bundle'
   artifact_url: null
   checksum_sha256: 'pending-release-sha256'
+  checksum_url: null
+  release_notes_url: null
   signature_url: null
   signing_status: 'placeholder-pending-signed-release'
   public_key_ref: 'https://github.com/tacitness/tstools/tree/main/signing'

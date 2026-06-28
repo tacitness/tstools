@@ -1,0 +1,168 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../lib/common.sh
+source "$SCRIPT_DIR/../lib/common.sh"
+
+input_path=""
+top=10
+json=0
+
+usage() {
+    cat <<'EOF'
+Usage: ts-logparse [--file PATH] [--top COUNT] [--json]
+
+Aggregate repeated Java stack traces by exception headline and root cause.
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --file)
+            input_path="$2"
+            shift 2
+            ;;
+        --top)
+            top="$2"
+            shift 2
+            ;;
+        --json)
+            json=1
+            shift
+            ;;
+        --help|-h)
+            usage
+            exit 0
+            ;;
+        *)
+            printf 'Unknown argument: %s\n' "$1" >&2
+            usage >&2
+            exit 64
+            ;;
+    esac
+done
+
+input_source="/dev/stdin"
+if [[ -n "$input_path" ]]; then
+    input_source="$input_path"
+fi
+
+tmp_file="$(mktemp)"
+trap 'rm -f "$tmp_file"' EXIT
+
+awk '
+function flush_block(   key, root) {
+    if (header == "") {
+        block = ""
+        root_cause = ""
+        return
+    }
+
+    root = root_cause
+    if (root == "") {
+        root = header
+    }
+
+    key = header " || " root
+    counts[key]++
+    if (!(key in samples)) {
+        headers[key] = header
+        causes[key] = root
+        samples[key] = header
+    }
+
+    block = ""
+    header = ""
+    root_cause = ""
+}
+
+function append_line(text) {
+    if (block == "") {
+        block = text
+    } else {
+        block = block "\n" text
+    }
+}
+
+/Exception|Error|Throwable/ {
+    if (block != "" && $0 !~ /^[[:space:]]/ && $0 !~ /^Caused by:/) {
+        flush_block()
+    }
+
+    append_line($0)
+    if (header == "") {
+        header = $0
+    }
+    if ($0 ~ /^Caused by:/) {
+        root_cause = $0
+    }
+    next
+}
+
+/^[[:space:]]+at / || /^\.\.\. [0-9]+ more/ || /^[[:space:]]*Suppressed:/ {
+    if (block != "") {
+        append_line($0)
+    }
+    next
+}
+
+/^Caused by:/ {
+    if (block != "") {
+        append_line($0)
+        root_cause = $0
+    }
+    next
+}
+
+{
+    if (block != "") {
+        flush_block()
+    }
+}
+
+END {
+    flush_block()
+    for (key in counts) {
+        printf "%07d\t%s\t%s\n", counts[key], headers[key], causes[key]
+    }
+}
+' "$input_source" | sort -r > "$tmp_file"
+
+if [[ ! -s "$tmp_file" ]]; then
+    if [[ "$json" -eq 1 ]]; then
+        printf '{"results":[]}\n'
+    else
+        printf 'No Java stack traces found.\n'
+    fi
+    exit 0
+fi
+
+if [[ "$json" -eq 1 ]]; then
+    printf '{"results":['
+    first=1
+    while IFS=$'\t' read -r count header cause; do
+        if [[ "$first" -eq 0 ]]; then
+            printf ','
+        fi
+        count_value=$((10#$count))
+        printf '{'
+        printf '"count":%s,' "$count_value"
+        printf '"header":"%s",' "$(ts::json_escape "$header")"
+        printf '"root_cause":"%s"' "$(ts::json_escape "$cause")"
+        printf '}'
+        first=0
+    done < <(head -n "$top" "$tmp_file")
+    printf ']}\n'
+    exit 0
+fi
+
+rank=1
+while IFS=$'\t' read -r count header cause; do
+    count_value=$((10#$count))
+    printf '#%s count=%s\n' "$rank" "$count_value"
+    printf 'header=%s\n' "$header"
+    printf 'root_cause=%s\n' "$cause"
+    printf '\n'
+    rank=$((rank + 1))
+done < <(head -n "$top" "$tmp_file")

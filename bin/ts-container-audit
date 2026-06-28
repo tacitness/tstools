@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../lib/common.sh
+source "$SCRIPT_DIR/../lib/common.sh"
+
+runtime="auto"
+show_all=0
+json=0
+
+usage() {
+    cat <<'EOF'
+Usage: ts-container-audit [--runtime auto|docker|podman] [--all] [--json]
+
+Audit running containers for a few high-signal exposure conditions.
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --runtime)
+            runtime="$2"
+            shift 2
+            ;;
+        --all)
+            show_all=1
+            shift
+            ;;
+        --json)
+            json=1
+            shift
+            ;;
+        --help|-h)
+            usage
+            exit 0
+            ;;
+        *)
+            printf 'Unknown argument: %s\n' "$1" >&2
+            usage >&2
+            exit 64
+            ;;
+    esac
+done
+
+if [[ "$runtime" == "auto" ]]; then
+    if ts::command_exists docker; then
+        runtime="docker"
+    elif ts::command_exists podman; then
+        runtime="podman"
+    else
+        printf 'No supported container runtime found.\n' >&2
+        exit 127
+    fi
+fi
+
+mapfile -t containers < <("$runtime" ps --format '{{.ID}} {{.Names}}')
+
+if [[ "${#containers[@]}" -eq 0 ]]; then
+    if [[ "$json" -eq 1 ]]; then
+        printf '{"runtime":"%s","containers":[]}\n' "$runtime"
+    else
+        printf 'No running containers found for %s.\n' "$runtime"
+    fi
+    exit 0
+fi
+
+overall_exit=0
+json_first=1
+
+if [[ "$json" -eq 1 ]]; then
+    printf '{"runtime":"%s","containers":[' "$runtime"
+fi
+
+for line in "${containers[@]}"; do
+    container_id="${line%% *}"
+    container_name="${line#* }"
+    privileged="$("$runtime" inspect --format '{{.HostConfig.Privileged}}' "$container_id")"
+    user_name="$("$runtime" inspect --format '{{.Config.User}}' "$container_id")"
+    network_mode="$("$runtime" inspect --format '{{.HostConfig.NetworkMode}}' "$container_id")"
+    exposed_ports="$("$runtime" port "$container_id" 2>/dev/null | paste -sd ';' -)"
+    root_user="false"
+    host_network="false"
+    risky="false"
+
+    if [[ -z "$user_name" || "$user_name" == "0" || "$user_name" == "root" ]]; then
+        root_user="true"
+        risky="true"
+    fi
+
+    if [[ "$privileged" == "true" || "$network_mode" == "host" || -n "$exposed_ports" ]]; then
+        risky="true"
+    fi
+
+    if [[ "$network_mode" == "host" ]]; then
+        host_network="true"
+    fi
+
+    if [[ "$risky" == "true" ]]; then
+        overall_exit=1
+    fi
+
+    if [[ "$show_all" -eq 0 && "$risky" != "true" ]]; then
+        continue
+    fi
+
+    if [[ "$json" -eq 1 ]]; then
+        if [[ "$json_first" -eq 0 ]]; then
+            printf ','
+        fi
+        printf '{'
+        printf '"id":"%s",' "$container_id"
+        printf '"name":"%s",' "$(ts::json_escape "$container_name")"
+        printf '"privileged":%s,' "$privileged"
+        printf '"root_user":%s,' "$root_user"
+        printf '"host_network":%s,' "$host_network"
+        printf '"published_ports":"%s"' "$(ts::json_escape "$exposed_ports")"
+        printf '}'
+        json_first=0
+    else
+        printf '%s id=%s privileged=%s root_user=%s host_network=%s ports=%s\n' \
+            "$container_name" \
+            "$container_id" \
+            "$privileged" \
+            "$root_user" \
+            "$host_network" \
+            "${exposed_ports:-none}"
+    fi
+done
+
+if [[ "$json" -eq 1 ]]; then
+    printf ']}\n'
+fi
+
+exit "$overall_exit"

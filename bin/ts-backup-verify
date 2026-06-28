@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../lib/common.sh
+source "$SCRIPT_DIR/../lib/common.sh"
+
+target_path=""
+checksum_file=""
+max_age_hours=24
+restore_command=""
+json=0
+
+usage() {
+    cat <<'EOF'
+Usage: ts-backup-verify --path FILE|DIR [options]
+
+Options:
+  --checksum-file PATH        Verify with sha256sum -c
+  --max-age-hours HOURS       Fail if backup is older than this (default: 24)
+  --test-restore-command CMD  Run restore validation command with BACKUP_FILE set
+  --json                      Emit JSON output
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --path)
+            target_path="$2"
+            shift 2
+            ;;
+        --checksum-file)
+            checksum_file="$2"
+            shift 2
+            ;;
+        --max-age-hours)
+            max_age_hours="$2"
+            shift 2
+            ;;
+        --test-restore-command)
+            restore_command="$2"
+            shift 2
+            ;;
+        --json)
+            json=1
+            shift
+            ;;
+        --help|-h)
+            usage
+            exit 0
+            ;;
+        *)
+            printf 'Unknown argument: %s\n' "$1" >&2
+            usage >&2
+            exit 64
+            ;;
+    esac
+done
+
+if [[ -z "$target_path" ]]; then
+    usage >&2
+    exit 64
+fi
+
+ts::require sha256sum stat find
+
+backup_file="$target_path"
+if [[ -d "$target_path" ]]; then
+    backup_file="$(find "$target_path" -maxdepth 1 -type f | sort | tail -n 1)"
+fi
+
+if [[ -z "$backup_file" || ! -f "$backup_file" ]]; then
+    printf 'No backup file found at %s\n' "$target_path" >&2
+    exit 1
+fi
+
+now_epoch="$(ts::now_epoch)"
+file_epoch="$(stat -c %Y "$backup_file")"
+age_hours="$(((now_epoch - file_epoch) / 3600))"
+checksum_status="skipped"
+restore_status="skipped"
+status="ok"
+message="backup verified"
+
+if [[ "$age_hours" -gt "$max_age_hours" ]]; then
+    status="fail"
+    message="backup is older than policy"
+fi
+
+if [[ -n "$checksum_file" ]]; then
+    checksum_dir="$(cd "$(dirname "$checksum_file")" && pwd)"
+    checksum_name="$(basename "$checksum_file")"
+    if (cd "$checksum_dir" && sha256sum -c "$checksum_name" >/dev/null 2>&1); then
+        checksum_status="ok"
+    else
+        checksum_status="fail"
+        status="fail"
+        message="checksum verification failed"
+    fi
+else
+    checksum_status="computed"
+fi
+
+sha256="$(sha256sum "$backup_file" | awk '{print $1}')"
+
+if [[ -n "$restore_command" ]]; then
+    if BACKUP_FILE="$backup_file" bash -c "$restore_command"; then
+        restore_status="ok"
+    else
+        restore_status="fail"
+        status="fail"
+        message="restore validation failed"
+    fi
+fi
+
+if [[ "$json" -eq 1 ]]; then
+    printf '{'
+    printf '"status":"%s",' "$status"
+    printf '"backup_file":"%s",' "$(ts::json_escape "$backup_file")"
+    printf '"age_hours":%s,' "$age_hours"
+    printf '"checksum_status":"%s",' "$checksum_status"
+    printf '"restore_status":"%s",' "$restore_status"
+    printf '"sha256":"%s",' "$sha256"
+    printf '"message":"%s"' "$(ts::json_escape "$message")"
+    printf '}\n'
+else
+    printf '%s: %s\n' "$status" "$message"
+    printf 'backup_file=%s\n' "$backup_file"
+    printf 'age_hours=%s\n' "$age_hours"
+    printf 'checksum_status=%s\n' "$checksum_status"
+    printf 'restore_status=%s\n' "$restore_status"
+    printf 'sha256=%s\n' "$sha256"
+fi
+
+if [[ "$status" == "ok" ]]; then
+    exit 0
+fi
+
+exit 1

@@ -33,9 +33,106 @@ download:
   package_format: 'shell collector bundle'
   artifact_url: null
   checksum_sha256: 'pending-release-sha256'
+  checksum_url: null
+  release_notes_url: null
   signature_url: null
   signing_status: 'placeholder-pending-signed-release'
   public_key_ref: 'https://github.com/tacitness/tstools/tree/main/signing'
 source_references:
   - 'docs/strategies/cmmc-stig-diagnostics-saas-platform.md'
   - 'docs/strategies/tacitsoft-full-spectrum-strategy-map.md'
+execution_policy:
+  local_collection_only: true
+  requires_explicit_upload_step: true
+  permits_remediation: false
+  privilege_profile: 'Read-only baseline diagnostics with best-effort elevated reads for system configuration files.'
+  notes:
+    - 'Collector does not change packages, services, auth settings, firewall state, or kernel parameters.'
+    - 'Any upload or remediation action must be run as a separate operator-initiated step after local review.'
+bundle_spec:
+  bundle_metadata:
+    - 'bundle_schema_version'
+    - 'collector_name'
+    - 'collector_version'
+    - 'created_at'
+    - 'host_count'
+    - 'platform'
+    - 'contains_sensitive_data'
+    - 'upload_safe_after_review'
+    - 'customer_notes'
+  collection_commands:
+    - id: 'os-release'
+      command: 'cat /etc/os-release'
+      output: 'raw/os-release.txt'
+      sensitive: false
+    - id: 'kernel-uname'
+      command: 'uname -a'
+      output: 'raw/kernel-uname.txt'
+      sensitive: false
+    - id: 'packages'
+      command: 'rpm -qa || dpkg-query -W'
+      output: 'raw/packages.txt'
+      sensitive: false
+    - id: 'sshd-config'
+      command: 'cat /etc/ssh/sshd_config'
+      output: 'raw/sshd/sshd_config.txt'
+      sensitive: true
+    - id: 'pam-common-auth'
+      command: 'cat /etc/pam.d/common-auth'
+      output: 'raw/pam/common-auth.txt'
+      sensitive: true
+    - id: 'auditd-config'
+      command: 'cat /etc/audit/auditd.conf'
+      output: 'raw/auditd/auditd.conf.txt'
+      sensitive: false
+    - id: 'sysctl-all'
+      command: 'sysctl -a'
+      output: 'raw/sysctl/sysctl-a.txt'
+      sensitive: false
+    - id: 'network-listeners'
+      command: 'ss -tulpn'
+      output: 'raw/network/ss-listening.txt'
+      sensitive: true
+  raw_artifacts:
+    - 'raw/os-release.txt'
+    - 'raw/kernel-uname.txt'
+    - 'raw/packages.txt'
+    - 'raw/systemd-enabled-services.txt'
+    - 'raw/systemd-running-services.txt'
+    - 'raw/accounts/passwd.txt'
+    - 'raw/accounts/group.txt'
+    - 'raw/sshd/sshd_config.txt'
+    - 'raw/pam/common-auth.txt'
+    - 'raw/auditd/auditd.conf.txt'
+    - 'raw/sysctl/sysctl-a.txt'
+    - 'raw/network/ss-listening.txt'
+    - 'raw/firewall/ufw-status.txt'
+  normalized_outputs:
+    - 'normalized/host-summary.json'
+    - 'normalized/account-posture.json'
+    - 'normalized/network-exposure.json'
+    - 'normalized/hardening-signals.json'
+  sensitivity_rules:
+    - path: 'raw/accounts/passwd.txt'
+      classification: 'internal'
+      contains_secrets: false
+      upload_requires_review: true
+      notes: 'Usernames and service-account naming should be reviewed before upload.'
+    - path: 'raw/sshd/sshd_config.txt'
+      classification: 'restricted'
+      contains_secrets: false
+      upload_requires_review: true
+      notes: 'Auth and network policy details are allowed for diagnostics but should be customer-reviewed.'
+    - path: 'raw/network/ss-listening.txt'
+      classification: 'restricted'
+      contains_secrets: false
+      upload_requires_review: true
+      notes: 'Listening ports and bound addresses may expose internal topology.'
+    - path: 'normalized/*.json'
+      classification: 'reviewed-diagnostic'
+      contains_secrets: false
+      upload_requires_review: false
+      notes: 'Normalized findings are intended to be safer upload candidates after bundle review.'
+sample_bundle:
+  fixture_path: 'tests/Fixtures/diagnostics/linux-baseline/sample-bundle'
+  description: 'Dry-run Linux baseline bundle fixture for schema and upload-flow validation.'

@@ -2,6 +2,13 @@
     "schema_version": "2026.05",
     "bundle_schema_version": "2026.05",
     "metadata_endpoint": "/diagnostics/collectors.json",
+    "safety_levels": {
+        "level_0": "Level 0: Metadata only, generally safe.",
+        "level_1": "Level 1: System config, review recommended.",
+        "level_2": "Level 2: Security config, sensitive, review required.",
+        "level_3": "Level 3: Logs or identity/auth data, strong redaction required.",
+        "level_4": "Level 4: Customer-provided sensitive bundle, never auto-share."
+    },
     "bundle_contents": [
         "bundle.json",
         "manifest.json",
@@ -24,7 +31,7 @@
             "slug": "k8s-resource-audit",
             "name": "Kubernetes Resource Audit",
             "version": "0.1.0",
-            "status": "metadata-preview",
+            "status": "public-preview",
             "safety_level": "Level 2: cluster configuration inventory",
             "summary": "Collects Kubernetes resource, workload, namespace, and scheduling signals for a production-readiness diagnostic bundle.",
             "platforms": [
@@ -42,12 +49,35 @@
                 "Live workload traffic"
             ],
             "download": {
-                "artifact_url": null,
-                "package_format": "tacitdiag module",
-                "checksum_sha256": "pending-release-sha256",
+                "artifact_url": "/downloads/collectors/k8s-resource-audit/0.1.0/k8s-resource-audit-0.1.0.tar.gz",
+                "package_format": "tar.gz release bundle",
+                "checksum_sha256": "6aae3d2a31cab74e477e645267144379d80bb6677e37803d308ea28356ddc881",
+                "checksum_url": "/downloads/collectors/k8s-resource-audit/0.1.0/SHA256SUMS",
+                "release_notes_url": "/downloads/collectors/k8s-resource-audit/0.1.0/README.md",
                 "signature_url": null,
-                "signing_status": "placeholder-pending-signed-release",
+                "signing_status": "checksum-published unsigned public preview",
                 "public_key_ref": "https://github.com/tacitness/tstools/tree/main/signing"
+            },
+            "release_flow": {
+                "channel": "public-preview",
+                "published_at": "2026-06-27",
+                "install_steps": [
+                    "curl -fsSLO https://tacitsoft.dev/downloads/collectors/k8s-resource-audit/0.1.0/k8s-resource-audit-0.1.0.tar.gz",
+                    "curl -fsSLO https://tacitsoft.dev/downloads/collectors/k8s-resource-audit/0.1.0/SHA256SUMS",
+                    "sha256sum -c SHA256SUMS",
+                    "tar -xzf k8s-resource-audit-0.1.0.tar.gz",
+                    "./k8s-resource-audit/install.sh --prefix ./out/k8s-resource-audit"
+                ],
+                "dry_run_steps": [
+                    "./k8s-resource-audit/install.sh --dry-run --prefix ./out/k8s-resource-audit",
+                    "./out/k8s-resource-audit/run-collector.sh --dry-run --output ./out/k8s-bundle"
+                ],
+                "bundle_expectations": [
+                    "The bundle is created locally under the output path and is not uploaded automatically.",
+                    "bundle.json identifies the collector version, schema version, cluster context, and safety flags.",
+                    "manifest.json and checksums.sha256 let the operator verify the bundle contents before upload.",
+                    "raw/ contains Kubernetes inventory output without Secret objects or live traffic capture."
+                ]
             },
             "source_references": [
                 "docs/strategies/cmmc-stig-diagnostics-saas-platform.md",
@@ -85,6 +115,134 @@
                 "signing_status": "placeholder-pending-signed-release",
                 "public_key_ref": "https://github.com/tacitness/tstools/tree/main/signing"
             },
+            "execution_policy": {
+                "local_collection_only": true,
+                "requires_explicit_upload_step": true,
+                "permits_remediation": false,
+                "privilege_profile": "Read-only baseline diagnostics with best-effort elevated reads for system configuration files.",
+                "notes": [
+                    "Collector does not change packages, services, auth settings, firewall state, or kernel parameters.",
+                    "Any upload or remediation action must be run as a separate operator-initiated step after local review."
+                ]
+            },
+            "bundle_spec": {
+                "bundle_metadata": [
+                    "bundle_schema_version",
+                    "collector_name",
+                    "collector_version",
+                    "created_at",
+                    "host_count",
+                    "platform",
+                    "contains_sensitive_data",
+                    "upload_safe_after_review",
+                    "customer_notes"
+                ],
+                "collection_commands": [
+                    {
+                        "id": "os-release",
+                        "command": "cat /etc/os-release",
+                        "output": "raw/os-release.txt",
+                        "sensitive": false
+                    },
+                    {
+                        "id": "kernel-uname",
+                        "command": "uname -a",
+                        "output": "raw/kernel-uname.txt",
+                        "sensitive": false
+                    },
+                    {
+                        "id": "packages",
+                        "command": "rpm -qa || dpkg-query -W",
+                        "output": "raw/packages.txt",
+                        "sensitive": false
+                    },
+                    {
+                        "id": "sshd-config",
+                        "command": "cat /etc/ssh/sshd_config",
+                        "output": "raw/sshd/sshd_config.txt",
+                        "sensitive": true
+                    },
+                    {
+                        "id": "pam-common-auth",
+                        "command": "cat /etc/pam.d/common-auth",
+                        "output": "raw/pam/common-auth.txt",
+                        "sensitive": true
+                    },
+                    {
+                        "id": "auditd-config",
+                        "command": "cat /etc/audit/auditd.conf",
+                        "output": "raw/auditd/auditd.conf.txt",
+                        "sensitive": false
+                    },
+                    {
+                        "id": "sysctl-all",
+                        "command": "sysctl -a",
+                        "output": "raw/sysctl/sysctl-a.txt",
+                        "sensitive": false
+                    },
+                    {
+                        "id": "network-listeners",
+                        "command": "ss -tulpn",
+                        "output": "raw/network/ss-listening.txt",
+                        "sensitive": true
+                    }
+                ],
+                "raw_artifacts": [
+                    "raw/os-release.txt",
+                    "raw/kernel-uname.txt",
+                    "raw/packages.txt",
+                    "raw/systemd-enabled-services.txt",
+                    "raw/systemd-running-services.txt",
+                    "raw/accounts/passwd.txt",
+                    "raw/accounts/group.txt",
+                    "raw/sshd/sshd_config.txt",
+                    "raw/pam/common-auth.txt",
+                    "raw/auditd/auditd.conf.txt",
+                    "raw/sysctl/sysctl-a.txt",
+                    "raw/network/ss-listening.txt",
+                    "raw/firewall/ufw-status.txt"
+                ],
+                "normalized_outputs": [
+                    "normalized/host-summary.json",
+                    "normalized/account-posture.json",
+                    "normalized/network-exposure.json",
+                    "normalized/hardening-signals.json"
+                ],
+                "sensitivity_rules": [
+                    {
+                        "path": "raw/accounts/passwd.txt",
+                        "classification": "internal",
+                        "contains_secrets": false,
+                        "upload_requires_review": true,
+                        "notes": "Usernames and service-account naming should be reviewed before upload."
+                    },
+                    {
+                        "path": "raw/sshd/sshd_config.txt",
+                        "classification": "restricted",
+                        "contains_secrets": false,
+                        "upload_requires_review": true,
+                        "notes": "Auth and network policy details are allowed for diagnostics but should be customer-reviewed."
+                    },
+                    {
+                        "path": "raw/network/ss-listening.txt",
+                        "classification": "restricted",
+                        "contains_secrets": false,
+                        "upload_requires_review": true,
+                        "notes": "Listening ports and bound addresses may expose internal topology."
+                    },
+                    {
+                        "path": "normalized/*.json",
+                        "classification": "reviewed-diagnostic",
+                        "contains_secrets": false,
+                        "upload_requires_review": false,
+                        "notes": "Normalized findings are intended to be safer upload candidates after bundle review."
+                    }
+                ]
+            },
+            "sample_bundle": {
+                "fixture_path": "tests/Fixtures/diagnostics/linux-baseline/sample-bundle",
+                "description": "Dry-run Linux baseline bundle fixture for schema and upload-flow validation."
+            },
             "source_references": [
                 "docs/strategies/cmmc-stig-diagnostics-saas-platform.md",
                 "docs/strategies/tacitsoft-full-spectrum-strategy-map.md"
@@ -95,23 +253,191 @@
             "name": "Ubuntu STIG Preflight",
             "version": "0.1.0",
             "status": "metadata-preview",
-            "safety_level": "Level 3: STIG readiness evidence preview",
-            "summary": "Prepares Ubuntu systems for STIG and CMMC readiness review without applying remediation changes.",
+            "safety_level": "Level 3: Logs or identity/auth data, strong redaction required.",
+            "summary": "Collects Ubuntu STIG and CMMC readiness evidence for SSHD, PAM, auditd, sudo, sysctl, AppArmor, AIDE, chrony, and session-timeout review without applying remediation changes.",
             "platforms": [
                 "Ubuntu 20.04",
                 "Ubuntu 22.04",
                 "Ubuntu 24.04"
             ],
             "collects": [
-                "Ubuntu release, package, service, and kernel configuration facts",
-                "USG/SCC/STIG readiness inputs where present",
-                "Authentication, endpoint agent, and rollout-risk indicators",
-                "Evidence checklist inputs for review tooling"
+                "Ubuntu release, kernel, package, service, and STIG baseline facts",
+                "SSHD, PAM, auditd, sudo, sysctl, AppArmor, AIDE, chrony, and session-timeout state",
+                "USG/SCC/STIG readiness inputs and dry-run evidence references where present",
+                "Authentication transition and rollout-risk indicators needed for human remediation planning",
+                "Collector manifest, checksums, normalized findings, and review-ready evidence inventory"
             ],
             "does_not_collect": [
                 "Password hashes",
                 "Private SSH keys",
-                "Automatic remediation output"
+                "Automatic remediation output",
+                "Secrets from application stores or user home directories",
+                "Assessment submissions to STIGViewer, eMASS, or third-party portals"
+            ],
+            "readiness_surfaces": [
+                {
+                    "surface": "SSHD hardening posture",
+                    "artifacts": [
+                        "raw/sshd/sshd-t.txt",
+                        "raw/sshd/sshd-config.txt"
+                    ],
+                    "control_families": [
+                        "AC",
+                        "IA",
+                        "SC"
+                    ],
+                    "sensitive": true
+                },
+                {
+                    "surface": "PAM authentication and faillock posture",
+                    "artifacts": [
+                        "raw/pam/common-auth.txt",
+                        "raw/pam/common-password.txt",
+                        "raw/pam/faillock.conf.txt"
+                    ],
+                    "control_families": [
+                        "AC",
+                        "IA"
+                    ],
+                    "sensitive": true
+                },
+                {
+                    "surface": "auditd service, rules, and lockout state",
+                    "artifacts": [
+                        "raw/auditd/status.txt",
+                        "raw/auditd/rules.txt"
+                    ],
+                    "control_families": [
+                        "AU"
+                    ],
+                    "sensitive": true
+                },
+                {
+                    "surface": "sudo policy and logging posture",
+                    "artifacts": [
+                        "raw/sudoers/sudoers.txt",
+                        "raw/sudoers/sudoers-d.txt"
+                    ],
+                    "control_families": [
+                        "AC",
+                        "AU"
+                    ],
+                    "sensitive": true
+                },
+                {
+                    "surface": "Kernel sysctl network hardening state",
+                    "artifacts": [
+                        "raw/sysctl/sysctl-a.txt",
+                        "raw/sysctl/99-sysctl.conf.txt"
+                    ],
+                    "control_families": [
+                        "CM",
+                        "SC"
+                    ],
+                    "sensitive": false
+                },
+                {
+                    "surface": "AppArmor enforcement status",
+                    "artifacts": [
+                        "raw/apparmor/aa-status.txt",
+                        "raw/apparmor/enabled.txt"
+                    ],
+                    "control_families": [
+                        "CM",
+                        "SI"
+                    ],
+                    "sensitive": false
+                },
+                {
+                    "surface": "AIDE package and baseline readiness",
+                    "artifacts": [
+                        "raw/aide/package-status.txt",
+                        "raw/aide/aide.conf.txt"
+                    ],
+                    "control_families": [
+                        "CM",
+                        "SI"
+                    ],
+                    "sensitive": true
+                },
+                {
+                    "surface": "chrony time sync posture",
+                    "artifacts": [
+                        "raw/chrony/chronyc-sources.txt",
+                        "raw/chrony/chrony.conf.txt"
+                    ],
+                    "control_families": [
+                        "AU",
+                        "SC"
+                    ],
+                    "sensitive": false
+                },
+                {
+                    "surface": "Shell session timeout enforcement",
+                    "artifacts": [
+                        "raw/session-timeout/profile.txt",
+                        "raw/session-timeout/profile-d.txt"
+                    ],
+                    "control_families": [
+                        "AC"
+                    ],
+                    "sensitive": false
+                }
+            ],
+            "bundle_schema": {
+                "bundle_schema_version": "2026.05",
+                "collector_name": "ubuntu-stig-preflight",
+                "collector_version": "0.1.0",
+                "host_count": "Single host today; fleet aggregation later",
+                "platform": "ubuntu",
+                "contains_sensitive_data": true,
+                "upload_safe_after_review": true,
+                "customer_notes": "optional"
+            },
+            "sensitivity_profile": {
+                "level": "level_3",
+                "summary": "Review and redact identity, authentication, and security configuration artifacts before upload.",
+                "review_required_paths": [
+                    "raw/sshd/",
+                    "raw/pam/",
+                    "raw/sudoers/",
+                    "raw/auditd/",
+                    "raw/aide/"
+                ],
+                "upload_notes": [
+                    "Treat effective SSHD, PAM, sudoers, and auditd outputs as sensitive even when they do not contain secrets.",
+                    "Redact hostnames, email addresses, IP addresses, account names, and internal pathing if they are not required for review.",
+                    "Keep bundle.json, manifest.json, checksums.sha256, and normalized findings consistent after any redaction step."
+                ]
+            },
+            "upload_review_expectations": [
+                "Confirm the bundle is from the intended Ubuntu host and that bundle.json still reports contains_sensitive_data=true before upload.",
+                "Review raw authentication and authorization artifacts for service-account names, internal domains, bastion hostnames, and network ranges.",
+                "Verify collector.log only shows dry-run inspection commands and no remediation mutation steps.",
+                "Document any omitted files or redactions in redaction/notes.md so later control mapping can distinguish missing evidence from noncompliance."
+            ],
+            "sample_output_inventory_path": "docs/collectors/ubuntu-stig-preflight-sample-output-inventory.json",
+            "sample_output_inventory": [
+                "bundle.json",
+                "manifest.json",
+                "raw/os-release.txt",
+                "raw/sshd/sshd-t.txt",
+                "raw/pam/common-auth.txt",
+                "raw/auditd/rules.txt",
+                "raw/sudoers/sudoers-d.txt",
+                "raw/sysctl/sysctl-a.txt",
+                "raw/apparmor/aa-status.txt",
+                "raw/aide/aide.conf.txt",
+                "raw/chrony/chrony.conf.txt",
+                "raw/session-timeout/profile-d.txt",
+                "normalized/findings.json",
+                "reports/review-notes.md",
+                "redaction/notes.md"
+            ],
+            "control_mapping_readiness": [
+                "Maps observed surfaces to later CMMC/STIG control interpretation without claiming automated compliance.",
+                "Preserves evidence paths needed for dry-run remediation planning and human signoff.",
+                "Separates raw artifacts from normalized findings so later rulesets can add control logic without changing collection scope."
             ],
             "download": {
                 "artifact_url": null,
@@ -132,21 +458,54 @@
             "version": "0.1.0",
             "status": "metadata-preview",
             "safety_level": "Level 3: compliance evidence preparation",
-            "summary": "Builds a reviewable evidence-prep bundle for CMMC readiness, control-impact mapping, and documentation planning.",
+            "summary": "Builds a control-family-oriented evidence-prep bundle for CMMC Level 2 readiness, audit artifact planning, and later control mapping.",
             "platforms": [
                 "Linux",
                 "CMMC Level 2 evidence workflows"
             ],
+            "scope": "Separate from the generic Linux baseline: this track organizes artifacts around CMMC evidence expectations instead of broad host posture inventory.",
             "collects": [
-                "Host and control-mapping evidence inputs",
-                "Policy, configuration, and audit-readiness file references",
-                "POA&M and evidence checklist preparation metadata",
+                "Control-family evidence inputs for access control, audit logging, configuration management, identification/authentication, incident response, maintenance, media protection, personnel security, physical protection, risk assessment, security assessment, situational awareness, system communications protection, and system/information integrity",
+                "Policy, procedure, configuration, and audit-readiness file references",
+                "Evidence ownership, system boundary, and POA&M preparation metadata",
                 "Bundle manifest, checksums, and collector logs"
             ],
             "does_not_collect": [
                 "Full policy repositories by default",
                 "Customer proprietary evidence unless explicitly added",
                 "Assessment submissions to third-party systems"
+            ],
+            "control_families": [
+                "AC",
+                "AU",
+                "CM",
+                "IA",
+                "IR",
+                "MA",
+                "MP",
+                "PS",
+                "PE",
+                "RA",
+                "CA",
+                "SC",
+                "SI"
+            ],
+            "evidence_artifacts": [
+                "System boundary and enclave notes",
+                "Asset inventory and system ownership roster",
+                "Control-family policy and procedure references",
+                "Identity, access, MFA, and privileged account evidence pointers",
+                "Audit logging, retention, and review evidence pointers",
+                "Configuration baselines, change-control records, and exception notes",
+                "Vulnerability, patch, and remediation tracking snapshots",
+                "Incident response, media handling, and maintenance evidence references"
+            ],
+            "mapping_hooks": [
+                "ruleset:cmmc-l2-linux-evidence",
+                "report:evidence-pack",
+                "report:control-map",
+                "export:poam-seed",
+                "export:evidence-artifact-registry"
             ],
             "download": {
                 "artifact_url": null,

@@ -2,8 +2,8 @@ name: 'ubuntu-stig-preflight'
 display_name: 'Ubuntu STIG Preflight'
 version: '0.1.0'
 status: 'metadata-preview'
-summary: 'Prepares Ubuntu systems for STIG and CMMC readiness review without applying remediation changes.'
-safety_level: 'Level 3: STIG readiness evidence preview'
+summary: 'Collects Ubuntu STIG and CMMC readiness evidence for SSHD, PAM, auditd, sudo, sysctl, AppArmor, AIDE, chrony, and session-timeout review without applying remediation changes.'
+safety_level: 'Level 3: Logs or identity/auth data, strong redaction required.'
 schema_version: '2026.05'
 bundle_schema_version: '2026.05'
 platforms:
@@ -21,18 +21,23 @@ bundle_contents:
   - 'redaction/'
   - 'signatures/'
 collects:
-  - 'Ubuntu release, package, service, and kernel configuration facts'
-  - 'USG/SCC/STIG readiness inputs where present'
-  - 'Authentication, endpoint agent, and rollout-risk indicators'
-  - 'Evidence checklist inputs for review tooling'
+  - 'Ubuntu release, kernel, package, service, and STIG baseline facts'
+  - 'SSHD, PAM, auditd, sudo, sysctl, AppArmor, AIDE, chrony, and session-timeout state'
+  - 'USG/SCC/STIG readiness inputs and dry-run evidence references where present'
+  - 'Authentication transition and rollout-risk indicators needed for human remediation planning'
+  - 'Collector manifest, checksums, normalized findings, and review-ready evidence inventory'
 does_not_collect:
   - 'Password hashes'
   - 'Private SSH keys'
   - 'Automatic remediation output'
+  - 'Secrets from application stores or user home directories'
+  - 'Assessment submissions to STIGViewer, eMASS, or third-party portals'
 download:
   package_format: 'shell collector bundle'
   artifact_url: null
   checksum_sha256: 'pending-release-sha256'
+  checksum_url: null
+  release_notes_url: null
   signature_url: null
   signing_status: 'placeholder-pending-signed-release'
   public_key_ref: 'https://github.com/tacitness/tstools/tree/main/signing'

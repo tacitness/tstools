@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../lib/common.sh
+source "$SCRIPT_DIR/../lib/common.sh"
+
+domains=()
+port=443
+warn_days=30
+crit_days=7
+timeout_seconds=10
+json=0
+
+usage() {
+    cat <<'EOF'
+Usage: ts-ssl-check --domain HOST [--domain HOST2] [options]
+
+Options:
+  --port PORT         Target port (default: 443)
+  --warn DAYS         Warning threshold (default: 30)
+  --crit DAYS         Critical threshold (default: 7)
+  --timeout SECONDS   Connection timeout (default: 10)
+  --json              Emit JSON output
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --domain)
+            domains+=("$2")
+            shift 2
+            ;;
+        --port)
+            port="$2"
+            shift 2
+            ;;
+        --warn)
+            warn_days="$2"
+            shift 2
+            ;;
+        --crit)
+            crit_days="$2"
+            shift 2
+            ;;
+        --timeout)
+            timeout_seconds="$2"
+            shift 2
+            ;;
+        --json)
+            json=1
+            shift
+            ;;
+        --help|-h)
+            usage
+            exit 0
+            ;;
+        *)
+            printf 'Unknown argument: %s\n' "$1" >&2
+            usage >&2
+            exit 64
+            ;;
+    esac
+done
+
+if [[ "${#domains[@]}" -eq 0 ]]; then
+    usage >&2
+    exit 64
+fi
+
+ts::require openssl date timeout
+
+overall_exit=0
+json_first=1
+
+if [[ "$json" -eq 1 ]]; then
+    printf '{"results":['
+fi
+
+for domain in "${domains[@]}"; do
+    enddate_line="$(timeout "$timeout_seconds" bash -c \
+        "openssl s_client -servername '$domain' -connect '$domain:$port' < /dev/null 2>/dev/null" \
+        | openssl x509 -noout -enddate 2>/dev/null || true)"
+
+    if [[ -z "$enddate_line" ]]; then
+        status="critical"
+        days_left=-1
+        message="failed to read certificate"
+        overall_exit=2
+    else
+        expiry="${enddate_line#notAfter=}"
+        expiry_epoch="$(date -u -d "$expiry" +%s)"
+        now_epoch="$(ts::now_epoch)"
+        days_left=$(((expiry_epoch - now_epoch) / 86400))
+        status="ok"
+        message="certificate healthy"
+
+        if [[ "$days_left" -le "$crit_days" ]]; then
+            status="critical"
+            message="certificate expiry below critical threshold"
+            overall_exit=2
+        elif [[ "$days_left" -le "$warn_days" && "$overall_exit" -lt 1 ]]; then
+            status="warning"
+            message="certificate expiry below warning threshold"
+            overall_exit=1
+        fi
+    fi
+
+    if [[ "$json" -eq 1 ]]; then
+        if [[ "$json_first" -eq 0 ]]; then
+            printf ','
+        fi
+        printf '{'
+        printf '"domain":"%s",' "$(ts::json_escape "$domain")"
+        printf '"status":"%s",' "$status"
+        printf '"days_left":%s,' "$days_left"
+        printf '"message":"%s"' "$(ts::json_escape "$message")"
+        printf '}'
+        json_first=0
+    else
+        printf '%s status=%s days_left=%s message=%s\n' \
+            "$domain" \
+            "$status" \
+            "$days_left" \
+            "$message"
+    fi
+done
+
+if [[ "$json" -eq 1 ]]; then
+    printf ']}\n'
+fi
+
+exit "$overall_exit"

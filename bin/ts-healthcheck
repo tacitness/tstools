@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../lib/common.sh
+source "$SCRIPT_DIR/../lib/common.sh"
+
+service_name=""
+host="127.0.0.1"
+port=""
+endpoint=""
+timeout_seconds=5
+retries=1
+json=0
+
+usage() {
+    cat <<'EOF'
+Usage: ts-healthcheck [options]
+
+Options:
+  --service NAME       Validate a process or systemd service
+  --host HOST          Host for TCP/HTTP checks (default: 127.0.0.1)
+  --port PORT          Validate TCP connectivity
+  --endpoint PATH|URL  Validate an HTTP endpoint
+  --timeout SECONDS    Per-attempt timeout (default: 5)
+  --retries COUNT      Retry attempts (default: 1)
+  --json               Emit JSON output
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --service)
+            service_name="$2"
+            shift 2
+            ;;
+        --host)
+            host="$2"
+            shift 2
+            ;;
+        --port)
+            port="$2"
+            shift 2
+            ;;
+        --endpoint)
+            endpoint="$2"
+            shift 2
+            ;;
+        --timeout)
+            timeout_seconds="$2"
+            shift 2
+            ;;
+        --retries)
+            retries="$2"
+            shift 2
+            ;;
+        --json)
+            json=1
+            shift
+            ;;
+        --help|-h)
+            usage
+            exit 0
+            ;;
+        *)
+            printf 'Unknown argument: %s\n' "$1" >&2
+            usage >&2
+            exit 64
+            ;;
+    esac
+done
+
+http_url=""
+if [[ -n "$endpoint" ]]; then
+    if [[ "$endpoint" =~ ^https?:// ]]; then
+        http_url="$endpoint"
+    else
+        scheme="http"
+        if [[ "$port" == "443" ]]; then
+            scheme="https"
+        fi
+        if [[ -z "$port" ]]; then
+            port=80
+        fi
+        http_url="${scheme}://${host}:${port}${endpoint}"
+    fi
+fi
+
+check_service() {
+    if [[ -z "$service_name" ]]; then
+        return 0
+    fi
+
+    if ts::command_exists systemctl && systemctl list-unit-files >/dev/null 2>&1; then
+        systemctl is-active --quiet "$service_name"
+        return $?
+    fi
+
+    pgrep -f "$service_name" >/dev/null 2>&1
+}
+
+check_port() {
+    if [[ -z "$port" ]]; then
+        return 0
+    fi
+
+    timeout "$timeout_seconds" bash -c ":</dev/tcp/$host/$port" >/dev/null 2>&1
+}
+
+check_http() {
+    if [[ -z "$http_url" ]]; then
+        return 0
+    fi
+
+    ts::require curl
+    curl -fsS --max-time "$timeout_seconds" "$http_url" >/dev/null
+}
+
+attempt=1
+status="ok"
+message="healthcheck passed"
+
+while [[ "$attempt" -le "$retries" ]]; do
+    if check_service && check_port && check_http; then
+        status="ok"
+        message="healthcheck passed"
+        break
+    fi
+
+    status="fail"
+    message="healthcheck failed on attempt $attempt"
+    attempt=$((attempt + 1))
+    sleep 1
+done
+
+if [[ "$json" -eq 1 ]]; then
+    printf '{'
+    printf '"status":"%s",' "$status"
+    printf '"service":"%s",' "$(ts::json_escape "$service_name")"
+    printf '"host":"%s",' "$(ts::json_escape "$host")"
+    printf '"port":"%s",' "$(ts::json_escape "$port")"
+    printf '"endpoint":"%s",' "$(ts::json_escape "$http_url")"
+    printf '"message":"%s"' "$(ts::json_escape "$message")"
+    printf '}\n'
+else
+    printf '%s: %s\n' "$status" "$message"
+    if [[ -n "$service_name" ]]; then
+        printf 'service=%s\n' "$service_name"
+    fi
+    if [[ -n "$port" ]]; then
+        printf 'tcp=%s:%s\n' "$host" "$port"
+    fi
+    if [[ -n "$http_url" ]]; then
+        printf 'http=%s\n' "$http_url"
+    fi
+fi
+
+if [[ "$status" == "ok" ]]; then
+    exit 0
+fi
+
+exit 1

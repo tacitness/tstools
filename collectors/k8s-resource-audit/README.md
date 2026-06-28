@@ -2,9 +2,9 @@
 
 - Slug: `k8s-resource-audit`
 - Version: `0.1.0`
-- Status: `metadata-preview`
+- Status: `public-preview`
 - Safety Level: Level 2: cluster configuration inventory
-- Package Format: tacitdiag module
+- Package Format: tar.gz release bundle
 
 Collects Kubernetes resource, workload, namespace, and scheduling signals for a production-readiness diagnostic bundle.
 
@@ -39,11 +39,30 @@ Collects Kubernetes resource, workload, namespace, and scheduling signals for a 
 
 ## Download Metadata
 
-- Artifact URL: pending
-- SHA-256: `pending-release-sha256`
+- Artifact URL: /downloads/collectors/k8s-resource-audit/0.1.0/k8s-resource-audit-0.1.0.tar.gz
+- SHA-256: `6aae3d2a31cab74e477e645267144379d80bb6677e37803d308ea28356ddc881`
+- Checksum URL: /downloads/collectors/k8s-resource-audit/0.1.0/SHA256SUMS
+- Release Notes: /downloads/collectors/k8s-resource-audit/0.1.0/README.md
 - Signature URL: pending
-- Signing Status: `placeholder-pending-signed-release`
+- Signing Status: `checksum-published unsigned public preview`
 - Public Key Reference: https://github.com/tacitness/tstools/tree/main/signing
+
+## Release Flow
+
+- Install: `curl -fsSLO https://tacitsoft.dev/downloads/collectors/k8s-resource-audit/0.1.0/k8s-resource-audit-0.1.0.tar.gz`
+- Install: `curl -fsSLO https://tacitsoft.dev/downloads/collectors/k8s-resource-audit/0.1.0/SHA256SUMS`
+- Install: `sha256sum -c SHA256SUMS`
+- Install: `tar -xzf k8s-resource-audit-0.1.0.tar.gz`
+- Install: `./k8s-resource-audit/install.sh --prefix ./out/k8s-resource-audit`
+- Dry run: `./k8s-resource-audit/install.sh --dry-run --prefix ./out/k8s-resource-audit`
+- Dry run: `./out/k8s-resource-audit/run-collector.sh --dry-run --output ./out/k8s-bundle`
+
+## Bundle Expectations
+
+- The bundle is created locally under the output path and is not uploaded automatically.
+- bundle.json identifies the collector version, schema version, cluster context, and safety flags.
+- manifest.json and checksums.sha256 let the operator verify the bundle contents before upload.
+- raw/ contains Kubernetes inventory output without Secret objects or live traffic capture.
 
 ## Source References
 

@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../lib/common.sh
+source "$SCRIPT_DIR/../lib/common.sh"
+
+path="/"
+threshold=85
+predict_days=""
+history_file=""
+json=0
+
+usage() {
+    cat <<'EOF'
+Usage: ts-disk-alert [options]
+
+Options:
+  --path PATH          Filesystem path to inspect (default: /)
+  --threshold PERCENT  Alert threshold (default: 85)
+  --predict DAYS       Forecast exhaustion using cached history
+  --history-file PATH  Override the prediction cache file
+  --json               Emit JSON output
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --path)
+            path="$2"
+            shift 2
+            ;;
+        --threshold)
+            threshold="$2"
+            shift 2
+            ;;
+        --predict)
+            predict_days="$2"
+            shift 2
+            ;;
+        --history-file)
+            history_file="$2"
+            shift 2
+            ;;
+        --json)
+            json=1
+            shift
+            ;;
+        --help|-h)
+            usage
+            exit 0
+            ;;
+        *)
+            printf 'Unknown argument: %s\n' "$1" >&2
+            usage >&2
+            exit 64
+            ;;
+    esac
+done
+
+read -r total_kb used_kb available_kb usage_pct mountpoint < <(
+    df -Pk "$path" | awk 'NR==2 {gsub("%", "", $5); print $2, $3, $4, $5, $6}'
+)
+
+status="ok"
+message="disk usage within threshold"
+prediction="unavailable"
+days_to_full=""
+
+if [[ "$usage_pct" -ge "$threshold" ]]; then
+    status="fail"
+    message="disk usage exceeds threshold"
+fi
+
+if [[ -n "$predict_days" ]]; then
+    if [[ -z "$history_file" ]]; then
+        cache_dir="$(ts::default_cache_dir)"
+        mkdir -p "$cache_dir"
+        history_file="$cache_dir/ts-disk-alert-$(ts::sanitize_name "$path").state"
+    fi
+
+    if [[ -f "$history_file" ]]; then
+        read -r previous_epoch previous_used_kb < "$history_file"
+        current_epoch="$(ts::now_epoch)"
+        delta_seconds=$((current_epoch - previous_epoch))
+        delta_used_kb=$((used_kb - previous_used_kb))
+        free_kb=$((total_kb - used_kb))
+
+        if [[ "$delta_seconds" -gt 0 && "$delta_used_kb" -gt 0 ]]; then
+            growth_per_day_kb=$((delta_used_kb * 86400 / delta_seconds))
+            if [[ "$growth_per_day_kb" -gt 0 ]]; then
+                days_to_full=$((free_kb / growth_per_day_kb))
+                prediction="${days_to_full}d"
+                if [[ -n "$predict_days" && "$days_to_full" -le "$predict_days" ]]; then
+                    status="fail"
+                    message="disk forecast crosses threshold window"
+                fi
+            fi
+        fi
+    fi
+
+    printf '%s %s\n' "$(ts::now_epoch)" "$used_kb" > "$history_file"
+fi
+
+if [[ "$json" -eq 1 ]]; then
+    printf '{'
+    printf '"status":"%s",' "$status"
+    printf '"path":"%s",' "$(ts::json_escape "$path")"
+    printf '"mountpoint":"%s",' "$(ts::json_escape "$mountpoint")"
+    printf '"usage_percent":%s,' "$usage_pct"
+    printf '"threshold":%s,' "$threshold"
+    printf '"prediction":"%s",' "$prediction"
+    printf '"message":"%s"' "$(ts::json_escape "$message")"
+    printf '}\n'
+else
+    printf '%s: %s\n' "$status" "$message"
+    printf 'path=%s\n' "$path"
+    printf 'mountpoint=%s\n' "$mountpoint"
+    printf 'usage_percent=%s\n' "$usage_pct"
+    printf 'threshold=%s\n' "$threshold"
+    printf 'prediction=%s\n' "$prediction"
+fi
+
+if [[ "$status" == "ok" ]]; then
+    exit 0
+fi
+
+exit 1

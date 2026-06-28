@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../lib/common.sh
+source "$SCRIPT_DIR/../lib/common.sh"
+
+format="text"
+field=""
+
+usage() {
+    cat <<'EOF'
+Usage: ts-os-info [--format text|json] [--field NAME]
+
+Detect the local operating system, package manager, and init system.
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --format)
+            format="$2"
+            shift 2
+            ;;
+        --field)
+            field="$2"
+            shift 2
+            ;;
+        --help|-h)
+            usage
+            exit 0
+            ;;
+        *)
+            printf 'Unknown argument: %s\n' "$1" >&2
+            usage >&2
+            exit 64
+            ;;
+    esac
+done
+
+if [[ -r /etc/os-release ]]; then
+    # shellcheck disable=SC1091
+    source /etc/os-release
+fi
+
+os_id="${ID:-unknown}"
+os_name="${PRETTY_NAME:-${NAME:-unknown}}"
+version="${VERSION_ID:-unknown}"
+codename="${VERSION_CODENAME:-${UBUNTU_CODENAME:-unknown}}"
+kernel="$(uname -sr)"
+arch="$(uname -m)"
+
+package_manager="unknown"
+for candidate in dnf yum apt-get zypper apk; do
+    if ts::command_exists "$candidate"; then
+        package_manager="$candidate"
+        break
+    fi
+done
+
+init_system="unknown"
+if [[ -d /run/systemd/system ]] || [[ -x /bin/systemctl ]] || [[ -x /usr/bin/systemctl ]]; then
+    init_system="systemd"
+elif ts::command_exists service; then
+    init_system="sysvinit"
+elif ts::command_exists openrc; then
+    init_system="openrc"
+fi
+
+if [[ -n "$field" ]]; then
+    case "$field" in
+        id) printf '%s\n' "$os_id" ;;
+        name) printf '%s\n' "$os_name" ;;
+        version) printf '%s\n' "$version" ;;
+        codename) printf '%s\n' "$codename" ;;
+        kernel) printf '%s\n' "$kernel" ;;
+        arch) printf '%s\n' "$arch" ;;
+        package_manager) printf '%s\n' "$package_manager" ;;
+        init_system) printf '%s\n' "$init_system" ;;
+        *)
+            printf 'Unknown field: %s\n' "$field" >&2
+            exit 64
+            ;;
+    esac
+    exit 0
+fi
+
+if [[ "$format" == "json" ]]; then
+    printf '{'
+    printf '"id":"%s",' "$(ts::json_escape "$os_id")"
+    printf '"name":"%s",' "$(ts::json_escape "$os_name")"
+    printf '"version":"%s",' "$(ts::json_escape "$version")"
+    printf '"codename":"%s",' "$(ts::json_escape "$codename")"
+    printf '"kernel":"%s",' "$(ts::json_escape "$kernel")"
+    printf '"arch":"%s",' "$(ts::json_escape "$arch")"
+    printf '"package_manager":"%s",' "$(ts::json_escape "$package_manager")"
+    printf '"init_system":"%s"' "$(ts::json_escape "$init_system")"
+    printf '}\n'
+    exit 0
+fi
+
+cat <<EOF
+id=$os_id
+name=$os_name
+version=$version
+codename=$codename
+kernel=$kernel
+arch=$arch
+package_manager=$package_manager
+init_system=$init_system
+EOF

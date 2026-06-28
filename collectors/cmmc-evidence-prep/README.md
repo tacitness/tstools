@@ -6,7 +6,7 @@
 - Safety Level: Level 3: compliance evidence preparation
 - Package Format: shell collector bundle
 
-Builds a reviewable evidence-prep bundle for CMMC readiness, control-impact mapping, and documentation planning.
+Builds a control-family-oriented evidence-prep bundle for CMMC Level 2 readiness, audit artifact planning, and later control mapping.
 
 ## Platforms
 
@@ -15,9 +15,9 @@ Builds a reviewable evidence-prep bundle for CMMC readiness, control-impact mapp
 
 ## Collects
 
-- Host and control-mapping evidence inputs
-- Policy, configuration, and audit-readiness file references
-- POA&M and evidence checklist preparation metadata
+- Control-family evidence inputs for access control, audit logging, configuration management, identification/authentication, incident response, maintenance, media protection, personnel security, physical protection, risk assessment, security assessment, situational awareness, system communications protection, and system/information integrity
+- Policy, procedure, configuration, and audit-readiness file references
+- Evidence ownership, system boundary, and POA&M preparation metadata
 - Bundle manifest, checksums, and collector logs
 
 ## Does Not Collect
@@ -42,9 +42,14 @@ Builds a reviewable evidence-prep bundle for CMMC readiness, control-impact mapp
 
 - Artifact URL: pending
 - SHA-256: `pending-release-sha256`
+- Checksum URL: pending
+- Release Notes: pending
 - Signature URL: pending
 - Signing Status: `placeholder-pending-signed-release`
 - Public Key Reference: https://github.com/tacitness/tstools/tree/main/signing
+
+## Release Flow
+
 
 ## Source References
 
