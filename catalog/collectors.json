@@ -1,6 +1,9 @@
 {
-    "schema_version": "2026.05",
-    "bundle_schema_version": "2026.05",
+    "schema_version": "2026.06",
+    "bundle_schema_version": "2026.06",
+    "legacy_bundle_schema_versions": [
+        "2026.05"
+    ],
     "metadata_endpoint": "/diagnostics/collectors.json",
     "safety_levels": {
         "level_0": "Level 0: Metadata only, generally safe.",
@@ -21,9 +24,10 @@
         "signatures/"
     ],
     "inspect_before_upload": [
-        "Open bundle.json and confirm the collector name, version, creation time, platform, and sensitive-data flag.",
+        "Open bundle.json and confirm the collector name, version, creation time, platform, sensitive-data flag, and handling state.",
         "Review manifest.json and checksums.sha256 so the file list and hashes match the generated bundle.",
-        "Inspect raw/ and normalized/ for secrets, tokens, keys, customer data, or other material that should be redacted before upload.",
+        "Review redaction/coverage.json and treat every raw artifact class as customer-confidential and internal-only.",
+        "Inspect raw/ and normalized/ for secrets, tokens, keys, customer data, or other material that should be redacted before controlled upload.",
         "Read collector.log for command failures or skipped checks before sharing the bundle."
     ],
     "collectors": [
@@ -32,8 +36,13 @@
             "name": "Kubernetes Resource Audit",
             "version": "0.1.0",
             "status": "public-preview",
-            "safety_level": "Level 2: cluster configuration inventory",
-            "summary": "Collects Kubernetes resource, workload, namespace, and scheduling signals for a production-readiness diagnostic bundle.",
+            "safety_level": "Level 2: sensitive cluster configuration inventory; internal review required",
+            "summary": "Collects customer-confidential Kubernetes resource, workload, namespace, and scheduling signals for a production-readiness diagnostic bundle.",
+            "bundle_schema_version": "2026.06",
+            "contains_sensitive_data": true,
+            "handling_state": "raw",
+            "upload_safe_after_review": true,
+            "customer_shareable": false,
             "platforms": [
                 "Kubernetes"
             ],
@@ -44,14 +53,45 @@
                 "Diagnostic logs produced by the collector run"
             ],
             "does_not_collect": [
-                "Kubernetes Secret values",
+                "Kubernetes Secret objects or values",
                 "Container filesystem contents",
                 "Live workload traffic"
             ],
+            "redaction_coverage": {
+                "path": "redaction/coverage.json",
+                "coverage_schema_version": "2026.06",
+                "allowed_statuses": [
+                    "raw",
+                    "redacted",
+                    "omitted",
+                    "not_collected"
+                ],
+                "artifact_classes": [
+                    "cluster_metadata",
+                    "namespace_metadata",
+                    "node_and_topology_metadata",
+                    "workload_and_pod_metadata",
+                    "service_and_ingress_metadata",
+                    "registry_and_image_metadata",
+                    "storage_metadata",
+                    "labels_and_annotations",
+                    "resource_policy_metadata",
+                    "configmap_names",
+                    "collector_diagnostics",
+                    "kubernetes_secrets"
+                ]
+            },
+            "handling_states": {
+                "raw": "Sensitive unmodified output; internal-only.",
+                "reviewed": "Operator-inspected output; review alone does not redact content.",
+                "redacted": "Direct identifiers transformed; residual sensitivity may remain.",
+                "anonymized": "Identifiers irreversibly transformed with no raw coverage.",
+                "share_safe": "Explicitly approved, non-sensitive output with no raw coverage."
+            },
             "download": {
                 "artifact_url": "/downloads/collectors/k8s-resource-audit/0.1.0/k8s-resource-audit-0.1.0.tar.gz",
                 "package_format": "tar.gz release bundle",
-                "checksum_sha256": "6aae3d2a31cab74e477e645267144379d80bb6677e37803d308ea28356ddc881",
+                "checksum_sha256": "bd3e6de49cf1bcb8b3bb80c66f5909783a31e46fd4bd3fbad2e35154d35862b7",
                 "checksum_url": "/downloads/collectors/k8s-resource-audit/0.1.0/SHA256SUMS",
                 "release_notes_url": "/downloads/collectors/k8s-resource-audit/0.1.0/README.md",
                 "signature_url": null,
@@ -74,10 +114,17 @@
                 ],
                 "bundle_expectations": [
                     "The bundle is created locally under the output path and is not uploaded automatically.",
-                    "bundle.json identifies the collector version, schema version, cluster context, and safety flags.",
-                    "manifest.json and checksums.sha256 let the operator verify the bundle contents before upload.",
-                    "raw/ contains Kubernetes inventory output without Secret objects or live traffic capture."
+                    "Raw inventory is customer-confidential: bundle.json sets contains_sensitive_data=true and handling_state=raw.",
+                    "upload_safe_after_review permits controlled internal upload only; it never makes raw content customer-shareable.",
+                    "redaction/coverage.json records raw, redacted, omitted, or not-collected status for every artifact class.",
+                    "bundle.json and redaction/coverage.json are included in the manifest and checksum chain.",
+                    "Files left under raw/ remain raw regardless of a conflicting coverage claim.",
+                    "raw/ contains Kubernetes inventory output without Secret objects, Secret values, or live traffic capture."
                 ]
+            },
+            "sample_bundle": {
+                "fixture_path": "tests/Fixtures/diagnostics/k8s-resource-audit/sample-share-safe-bundle",
+                "description": "Pseudonymous share-safe fixture with no raw customer identifiers."
             },
             "source_references": [
                 "docs/strategies/cmmc-stig-diagnostics-saas-platform.md",

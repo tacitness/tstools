@@ -3,10 +3,10 @@
 - Slug: `k8s-resource-audit`
 - Version: `0.1.0`
 - Status: `public-preview`
-- Safety Level: Level 2: cluster configuration inventory
+- Safety Level: Level 2: sensitive cluster configuration inventory; internal review required
 - Package Format: tar.gz release bundle
 
-Collects Kubernetes resource, workload, namespace, and scheduling signals for a production-readiness diagnostic bundle.
+Collects customer-confidential Kubernetes resource, workload, namespace, and scheduling signals for a production-readiness diagnostic bundle.
 
 ## Platforms
 
@@ -21,7 +21,7 @@ Collects Kubernetes resource, workload, namespace, and scheduling signals for a 
 
 ## Does Not Collect
 
-- Kubernetes Secret values
+- Kubernetes Secret objects or values
 - Container filesystem contents
 - Live workload traffic
 
@@ -37,10 +37,15 @@ Collects Kubernetes resource, workload, namespace, and scheduling signals for a 
 - redaction/
 - signatures/
 
+## Sample Bundle
+
+- Fixture Path: `tests/Fixtures/diagnostics/k8s-resource-audit/sample-share-safe-bundle`
+- Description: Pseudonymous share-safe fixture with no raw customer identifiers.
+
 ## Download Metadata
 
 - Artifact URL: /downloads/collectors/k8s-resource-audit/0.1.0/k8s-resource-audit-0.1.0.tar.gz
-- SHA-256: `6aae3d2a31cab74e477e645267144379d80bb6677e37803d308ea28356ddc881`
+- SHA-256: `bd3e6de49cf1bcb8b3bb80c66f5909783a31e46fd4bd3fbad2e35154d35862b7`
 - Checksum URL: /downloads/collectors/k8s-resource-audit/0.1.0/SHA256SUMS
 - Release Notes: /downloads/collectors/k8s-resource-audit/0.1.0/README.md
 - Signature URL: pending
@@ -60,9 +65,12 @@ Collects Kubernetes resource, workload, namespace, and scheduling signals for a 
 ## Bundle Expectations
 
 - The bundle is created locally under the output path and is not uploaded automatically.
-- bundle.json identifies the collector version, schema version, cluster context, and safety flags.
-- manifest.json and checksums.sha256 let the operator verify the bundle contents before upload.
-- raw/ contains Kubernetes inventory output without Secret objects or live traffic capture.
+- Raw inventory is customer-confidential: bundle.json sets contains_sensitive_data=true and handling_state=raw.
+- upload_safe_after_review permits controlled internal upload only; it never makes raw content customer-shareable.
+- redaction/coverage.json records raw, redacted, omitted, or not-collected status for every artifact class.
+- bundle.json and redaction/coverage.json are included in the manifest and checksum chain.
+- Files left under raw/ remain raw regardless of a conflicting coverage claim.
+- raw/ contains Kubernetes inventory output without Secret objects, Secret values, or live traffic capture.
 
 ## Source References
 
