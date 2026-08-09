@@ -37,7 +37,7 @@
             "version": "0.1.0",
             "status": "public-preview",
             "safety_level": "Level 2: sensitive cluster configuration inventory; internal review required",
-            "summary": "Collects customer-confidential Kubernetes resource, workload, namespace, and scheduling signals for a production-readiness diagnostic bundle.",
+            "summary": "Collects customer-confidential Kubernetes operations, Pending-pod forensics, version-lifecycle, metadata-only security posture, and offline image supply-chain signals for a production-readiness diagnostic bundle.",
             "bundle_schema_version": "2026.06",
             "contains_sensitive_data": true,
             "handling_state": "raw",
@@ -48,15 +48,44 @@
             ],
             "collects": [
                 "Cluster and namespace resource inventory",
+                "Exact Kubernetes, k3s, runtime, node OS, kernel, and kubelet versions",
+                "Warning events, best-effort k3s certificate status, and filtered security-relevant kubelet warnings",
                 "Workload requests, limits, replicas, and scheduling metadata",
+                "PodScheduled conditions, container waiting states, and namespace events",
+                "PVC, PV, StorageClass, service, ingress, and configuration references",
+                "Deployment, StatefulSet, DaemonSet, Job, and ReplicaSet owner chains",
+                "Privileged execution, host access, container security context, and service-account metadata",
+                "Pod Security Admission, NetworkPolicy, RBAC, service exposure, and ingress TLS metadata",
+                "Pod and controller image references, resolved digests, and pull failures",
+                "Optional normalized local Syft, Grype, Trivy, and version results",
                 "Service, ingress, storage, and configuration references",
                 "Diagnostic logs produced by the collector run"
             ],
             "does_not_collect": [
                 "Kubernetes Secret objects or values",
+                "Certificate private keys or certificate contents",
+                "Unfiltered node or workload journals",
+                "Workload environment values or arbitrary annotations",
+                "Registry credentials, Docker authentication configuration, or raw scan artifacts",
                 "Container filesystem contents",
                 "Live workload traffic"
             ],
+            "security_posture": {
+                "report_section": "Security Posture",
+                "collection_mode": "metadata-only",
+                "expected_agent_classification": "expected_privileged_agent",
+                "classification_annotation": "diagnostics.tacitsoft.dev/security-classification",
+                "justification_annotation": "diagnostics.tacitsoft.dev/privileged-justification",
+                "checks": [
+                    "Privileged containers and privilege escalation",
+                    "Non-root, capabilities, seccomp, and AppArmor posture",
+                    "hostPath and host namespace access",
+                    "Service-account token automount",
+                    "Pod Security Admission and NetworkPolicy isolation",
+                    "Service, ingress TLS, and admin/dashboard exposure",
+                    "High-privilege RBAC bindings"
+                ]
+            },
             "redaction_coverage": {
                 "path": "redaction/coverage.json",
                 "coverage_schema_version": "2026.06",
@@ -91,7 +120,7 @@
             "download": {
                 "artifact_url": "/downloads/collectors/k8s-resource-audit/0.1.0/k8s-resource-audit-0.1.0.tar.gz",
                 "package_format": "tar.gz release bundle",
-                "checksum_sha256": "bd3e6de49cf1bcb8b3bb80c66f5909783a31e46fd4bd3fbad2e35154d35862b7",
+                "checksum_sha256": "6f7c740b64d3ff16b9581c64e75f615ed725c523f678de3efb3497549fa8a324",
                 "checksum_url": "/downloads/collectors/k8s-resource-audit/0.1.0/SHA256SUMS",
                 "release_notes_url": "/downloads/collectors/k8s-resource-audit/0.1.0/README.md",
                 "signature_url": null,
@@ -119,7 +148,7 @@
                     "redaction/coverage.json records raw, redacted, omitted, or not-collected status for every artifact class.",
                     "bundle.json and redaction/coverage.json are included in the manifest and checksum chain.",
                     "Files left under raw/ remain raw regardless of a conflicting coverage claim.",
-                    "raw/ contains Kubernetes inventory output without Secret objects, Secret values, or live traffic capture."
+                    "raw/ contains sanitized Kubernetes metadata without Secret objects or values, environment values, arbitrary annotations, or live traffic capture."
                 ]
             },
             "sample_bundle": {
@@ -565,6 +594,173 @@
             "source_references": [
                 "docs/strategies/cmmc-stig-diagnostics-saas-platform.md",
                 "docs/strategies/tacitsoft-full-spectrum-strategy-map.md"
+            ]
+        },
+        {
+            "slug": "linux-crash-rca",
+            "name": "Linux Crash RCA Preflight",
+            "version": "1.0.0",
+            "status": "public-preview",
+            "safety_level": "Level 4: crash memory and customer-provided evidence; private manual review only",
+            "summary": "Inventories and validates operator-selected Linux vmcore or user-space core evidence locally, without executing artifacts or uploading data.",
+            "bundle_schema_version": "2026.06",
+            "bundle_spec_version": "linux-crash-rca/v1",
+            "contains_sensitive_data": true,
+            "handling_state": "raw",
+            "upload_safe_after_review": false,
+            "customer_shareable": false,
+            "platforms": [
+                "Linux kernel vmcore",
+                "Linux user-space ELF core"
+            ],
+            "collects": [
+                "Exactly one operator-selected kernel vmcore or user-space ELF core",
+                "Exact build ID, release, architecture, endianness, configuration, and module identity metadata",
+                "Optional symbols, debug info, logs, platform/hardware, container, source-map, and reproduction evidence",
+                "Local preflight report, capability matrix, manifest, checksums, sensitivity coverage, consent, and retention declarations"
+            ],
+            "does_not_collect": [
+                "Files not explicitly listed in the local inventory descriptor",
+                "Kubernetes Secret objects or any live-cluster data",
+                "Cloud metadata, remote URLs, or automatic uploads",
+                "Executed cores, binaries, modules, symbols, or reproduction inputs"
+            ],
+            "execution_policy": {
+                "local_collection_only": true,
+                "requires_explicit_upload_step": true,
+                "permits_remediation": false,
+                "permits_artifact_execution": false,
+                "upload_policy": "manual_only",
+                "privilege_profile": "Reads only operator-selected regular files; rejects links, devices, and unsafe paths.",
+                "notes": [
+                    "Dry run validates the closed inventory without reading evidence or creating output.",
+                    "Private-analysis consent is recorded only by a separate explicit collector invocation.",
+                    "The preflight and worker parse bounded ELF headers and notes without subprocesses."
+                ]
+            },
+            "bundle_spec": {
+                "family": "linux-crash-rca",
+                "major_version": 1,
+                "schemas": [
+                    "schemas/bundle.schema.json",
+                    "schemas/manifest.schema.json",
+                    "schemas/preflight-input.schema.json",
+                    "schemas/capabilities.schema.json"
+                ],
+                "raw_artifacts": [
+                    "raw/core/vmcore or raw/core/user.core",
+                    "raw/debug/",
+                    "raw/kernel/",
+                    "raw/logs/",
+                    "raw/context/",
+                    "raw/reproduction/"
+                ],
+                "normalized_outputs": [
+                    "reports/preflight.json",
+                    "reports/capabilities.json",
+                    "redaction/coverage.json"
+                ],
+                "artifact_classes": [
+                    "kernel_vmcore",
+                    "user_core",
+                    "kernel_image",
+                    "user_executable",
+                    "kernel_symbols",
+                    "user_symbols",
+                    "kernel_config",
+                    "module_inventory",
+                    "module_binary",
+                    "module_symbols",
+                    "system_log",
+                    "platform_inventory",
+                    "hardware_inventory",
+                    "container_context",
+                    "source_map",
+                    "reproduction_input"
+                ]
+            },
+            "capabilities": {
+                "states": [
+                    "available",
+                    "degraded",
+                    "unavailable",
+                    "blocked"
+                ],
+                "names": [
+                    "stack_unwind",
+                    "slab_analysis",
+                    "module_symbols",
+                    "source_mapping",
+                    "live_reproduction"
+                ],
+                "missing_evidence_never_upgrades": true
+            },
+            "stable_error_codes": [
+                "artifact_identity_missing",
+                "build_id_mismatch",
+                "architecture_mismatch",
+                "module_symbols_incomplete",
+                "archive_unsafe",
+                "artifact_corrupt",
+                "sensitive_input_undisclosed",
+                "consent_required"
+            ],
+            "sensitivity_profile": {
+                "level": "level_4",
+                "summary": "Core memory is always secret and private/manual-review-only; review never makes it customer-shareable.",
+                "review_required_paths": [
+                    "raw/core/",
+                    "raw/logs/",
+                    "raw/context/",
+                    "raw/reproduction/"
+                ],
+                "upload_notes": [
+                    "Inspect reports/preflight.json for non-identifying secret/PII flags and mismatched evidence before consent.",
+                    "An unconsented bundle is intentionally rejected with consent_required.",
+                    "Regenerate the manifest and checksum chain after any redaction; never relabel raw paths as share-safe."
+                ]
+            },
+            "download": {
+                "artifact_url": "/downloads/collectors/linux-crash-rca/1.0.0/linux-crash-rca-1.0.0.tar.gz",
+                "package_format": "tar.gz local preflight release",
+                "checksum_sha256": "ebe9c6e7da776f048246411482abab94f5a0b5e6c70108c30273a9f0c3bb3fa7",
+                "checksum_url": "/downloads/collectors/linux-crash-rca/1.0.0/SHA256SUMS",
+                "release_notes_url": "/downloads/collectors/linux-crash-rca/1.0.0/README.md",
+                "signature_url": null,
+                "signing_status": "checksum-published unsigned public preview",
+                "public_key_ref": "https://github.com/tacitness/tstools/tree/main/signing"
+            },
+            "release_flow": {
+                "channel": "public-preview",
+                "published_at": "2026-08-08",
+                "install_steps": [
+                    "curl -fsSLO https://tacitsoft.dev/downloads/collectors/linux-crash-rca/1.0.0/linux-crash-rca-1.0.0.tar.gz",
+                    "curl -fsSLO https://tacitsoft.dev/downloads/collectors/linux-crash-rca/1.0.0/SHA256SUMS",
+                    "sha256sum -c SHA256SUMS",
+                    "tar -xzf linux-crash-rca-1.0.0.tar.gz",
+                    "./linux-crash-rca/install.sh --prefix ./out/linux-crash-rca"
+                ],
+                "dry_run_steps": [
+                    "./linux-crash-rca/install.sh --dry-run --prefix ./out/linux-crash-rca",
+                    "./linux-crash-rca/run-collector.sh --inventory ./linux-crash-rca/example-inventory.json --source-root ./local-case --output ./out/crash-review --dry-run"
+                ],
+                "bundle_expectations": [
+                    "The collector writes a local review directory and has no upload, cloud, network, or Kubernetes behavior.",
+                    "Kernel vmcore and user-space core are distinct closed artifact classes and cannot be inferred from one another.",
+                    "Every manifested file is relative, classified, bounded, exactly sized, and SHA-256 checksummed.",
+                    "Identity mismatches block affected capabilities; missing evidence never upgrades confidence.",
+                    "Core memory remains Level 4 secret evidence and customer_shareable=false after review."
+                ]
+            },
+            "sample_bundle": {
+                "fixture_path": "tests/Fixtures/diagnostics/linux-crash-rca/v1",
+                "description": "CC0 synthetic valid, degraded, mismatched, corrupt, malicious, and redacted conformance archives."
+            },
+            "conformance_fixture_index": "tests/Fixtures/diagnostics/linux-crash-rca/v1/index.json",
+            "source_references": [
+                "collectors/linux-crash-rca/1.0.0/bundle-spec.yaml",
+                "docs/collectors/linux-crash-rca-v1.md",
+                "docs/issues/CUSTOM-BUNDLES-BUNDLESPEC.md"
             ]
         }
     ]

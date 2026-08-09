@@ -1,0 +1,112 @@
+name: 'linux-crash-rca'
+display_name: 'Linux Crash RCA Preflight'
+version: '1.0.0'
+status: 'public-preview'
+summary: 'Inventories and validates operator-selected Linux vmcore or user-space core evidence locally, without executing artifacts or uploading data.'
+safety_level: 'Level 4: crash memory and customer-provided evidence; private manual review only'
+schema_version: '2026.06'
+bundle_schema_version: '2026.06'
+platforms:
+  - 'Linux kernel vmcore'
+  - 'Linux user-space ELF core'
+bundle_contents:
+  - 'bundle.json'
+  - 'manifest.json'
+  - 'checksums.sha256'
+  - 'collector.log'
+  - 'raw/'
+  - 'normalized/'
+  - 'reports/'
+  - 'redaction/'
+  - 'signatures/'
+collects:
+  - 'Exactly one operator-selected kernel vmcore or user-space ELF core'
+  - 'Exact build ID, release, architecture, endianness, configuration, and module identity metadata'
+  - 'Optional symbols, debug info, logs, platform/hardware, container, source-map, and reproduction evidence'
+  - 'Local preflight report, capability matrix, manifest, checksums, sensitivity coverage, consent, and retention declarations'
+does_not_collect:
+  - 'Files not explicitly listed in the local inventory descriptor'
+  - 'Kubernetes Secret objects or any live-cluster data'
+  - 'Cloud metadata, remote URLs, or automatic uploads'
+  - 'Executed cores, binaries, modules, symbols, or reproduction inputs'
+download:
+  package_format: 'tar.gz local preflight release'
+  artifact_url: '/downloads/collectors/linux-crash-rca/1.0.0/linux-crash-rca-1.0.0.tar.gz'
+  checksum_sha256: 'ebe9c6e7da776f048246411482abab94f5a0b5e6c70108c30273a9f0c3bb3fa7'
+  checksum_url: '/downloads/collectors/linux-crash-rca/1.0.0/SHA256SUMS'
+  release_notes_url: '/downloads/collectors/linux-crash-rca/1.0.0/README.md'
+  signature_url: null
+  signing_status: 'checksum-published unsigned public preview'
+  public_key_ref: 'https://github.com/tacitness/tstools/tree/main/signing'
+source_references:
+  - 'collectors/linux-crash-rca/1.0.0/bundle-spec.yaml'
+  - 'docs/collectors/linux-crash-rca-v1.md'
+  - 'docs/issues/CUSTOM-BUNDLES-BUNDLESPEC.md'
+execution_policy:
+  local_collection_only: true
+  requires_explicit_upload_step: true
+  permits_remediation: false
+  permits_artifact_execution: false
+  upload_policy: 'manual_only'
+  privilege_profile: 'Reads only operator-selected regular files; rejects links, devices, and unsafe paths.'
+  notes:
+    - 'Dry run validates the closed inventory without reading evidence or creating output.'
+    - 'Private-analysis consent is recorded only by a separate explicit collector invocation.'
+    - 'The preflight and worker parse bounded ELF headers and notes without subprocesses.'
+bundle_spec:
+  family: 'linux-crash-rca'
+  major_version: 1
+  schemas:
+    - 'schemas/bundle.schema.json'
+    - 'schemas/manifest.schema.json'
+    - 'schemas/preflight-input.schema.json'
+    - 'schemas/capabilities.schema.json'
+  raw_artifacts:
+    - 'raw/core/vmcore or raw/core/user.core'
+    - 'raw/debug/'
+    - 'raw/kernel/'
+    - 'raw/logs/'
+    - 'raw/context/'
+    - 'raw/reproduction/'
+  normalized_outputs:
+    - 'reports/preflight.json'
+    - 'reports/capabilities.json'
+    - 'redaction/coverage.json'
+  artifact_classes:
+    - 'kernel_vmcore'
+    - 'user_core'
+    - 'kernel_image'
+    - 'user_executable'
+    - 'kernel_symbols'
+    - 'user_symbols'
+    - 'kernel_config'
+    - 'module_inventory'
+    - 'module_binary'
+    - 'module_symbols'
+    - 'system_log'
+    - 'platform_inventory'
+    - 'hardware_inventory'
+    - 'container_context'
+    - 'source_map'
+    - 'reproduction_input'
+sample_bundle:
+  fixture_path: 'tests/Fixtures/diagnostics/linux-crash-rca/v1'
+  description: 'CC0 synthetic valid, degraded, mismatched, corrupt, malicious, and redacted conformance archives.'
+release_flow:
+  channel: 'public-preview'
+  published_at: '2026-08-08'
+  install_steps:
+    - 'curl -fsSLO https://tacitsoft.dev/downloads/collectors/linux-crash-rca/1.0.0/linux-crash-rca-1.0.0.tar.gz'
+    - 'curl -fsSLO https://tacitsoft.dev/downloads/collectors/linux-crash-rca/1.0.0/SHA256SUMS'
+    - 'sha256sum -c SHA256SUMS'
+    - 'tar -xzf linux-crash-rca-1.0.0.tar.gz'
+    - './linux-crash-rca/install.sh --prefix ./out/linux-crash-rca'
+  dry_run_steps:
+    - './linux-crash-rca/install.sh --dry-run --prefix ./out/linux-crash-rca'
+    - './linux-crash-rca/run-collector.sh --inventory ./linux-crash-rca/example-inventory.json --source-root ./local-case --output ./out/crash-review --dry-run'
+  bundle_expectations:
+    - 'The collector writes a local review directory and has no upload, cloud, network, or Kubernetes behavior.'
+    - 'Kernel vmcore and user-space core are distinct closed artifact classes and cannot be inferred from one another.'
+    - 'Every manifested file is relative, classified, bounded, exactly sized, and SHA-256 checksummed.'
+    - 'Identity mismatches block affected capabilities; missing evidence never upgrades confidence.'
+    - 'Core memory remains Level 4 secret evidence and customer_shareable=false after review.'

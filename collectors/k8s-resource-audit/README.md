@@ -6,7 +6,7 @@
 - Safety Level: Level 2: sensitive cluster configuration inventory; internal review required
 - Package Format: tar.gz release bundle
 
-Collects customer-confidential Kubernetes resource, workload, namespace, and scheduling signals for a production-readiness diagnostic bundle.
+Collects customer-confidential Kubernetes operations, Pending-pod forensics, version-lifecycle, metadata-only security posture, and offline image supply-chain signals for a production-readiness diagnostic bundle.
 
 ## Platforms
 
@@ -15,13 +15,26 @@ Collects customer-confidential Kubernetes resource, workload, namespace, and sch
 ## Collects
 
 - Cluster and namespace resource inventory
+- Exact Kubernetes, k3s, runtime, node OS, kernel, and kubelet versions
+- Warning events, best-effort k3s certificate status, and filtered security-relevant kubelet warnings
 - Workload requests, limits, replicas, and scheduling metadata
+- PodScheduled conditions, container waiting states, and namespace events
+- PVC, PV, StorageClass, service, ingress, and configuration references
+- Deployment, StatefulSet, DaemonSet, Job, and ReplicaSet owner chains
+- Privileged execution, host access, container security context, and service-account metadata
+- Pod Security Admission, NetworkPolicy, RBAC, service exposure, and ingress TLS metadata
+- Pod and controller image references, resolved digests, and pull failures
+- Optional normalized local Syft, Grype, Trivy, and version results
 - Service, ingress, storage, and configuration references
 - Diagnostic logs produced by the collector run
 
 ## Does Not Collect
 
 - Kubernetes Secret objects or values
+- Certificate private keys or certificate contents
+- Unfiltered node or workload journals
+- Workload environment values or arbitrary annotations
+- Registry credentials, Docker authentication configuration, or raw scan artifacts
 - Container filesystem contents
 - Live workload traffic
 
@@ -45,7 +58,7 @@ Collects customer-confidential Kubernetes resource, workload, namespace, and sch
 ## Download Metadata
 
 - Artifact URL: /downloads/collectors/k8s-resource-audit/0.1.0/k8s-resource-audit-0.1.0.tar.gz
-- SHA-256: `bd3e6de49cf1bcb8b3bb80c66f5909783a31e46fd4bd3fbad2e35154d35862b7`
+- SHA-256: `6f7c740b64d3ff16b9581c64e75f615ed725c523f678de3efb3497549fa8a324`
 - Checksum URL: /downloads/collectors/k8s-resource-audit/0.1.0/SHA256SUMS
 - Release Notes: /downloads/collectors/k8s-resource-audit/0.1.0/README.md
 - Signature URL: pending
@@ -70,7 +83,7 @@ Collects customer-confidential Kubernetes resource, workload, namespace, and sch
 - redaction/coverage.json records raw, redacted, omitted, or not-collected status for every artifact class.
 - bundle.json and redaction/coverage.json are included in the manifest and checksum chain.
 - Files left under raw/ remain raw regardless of a conflicting coverage claim.
-- raw/ contains Kubernetes inventory output without Secret objects, Secret values, or live traffic capture.
+- raw/ contains sanitized Kubernetes metadata without Secret objects or values, environment values, arbitrary annotations, or live traffic capture.
 
 ## Source References
 
