@@ -35,7 +35,7 @@ Primary catalog:
 
 | Collector | Version | Status | Package Format | Directory |
 | --- | --- | --- | --- | --- |
-| Kubernetes Resource Audit | 0.1.0 | public-preview | tar.gz release bundle | [collectors/k8s-resource-audit](collectors/k8s-resource-audit) |
+| Kubernetes Resource Audit | 0.2.0 | public-preview | tar.gz release bundle | [collectors/k8s-resource-audit](collectors/k8s-resource-audit) |
 | Linux Baseline | 0.1.0 | metadata-preview | shell collector bundle | [collectors/linux-baseline](collectors/linux-baseline) |
 | Ubuntu STIG Preflight | 0.1.0 | metadata-preview | shell collector bundle | [collectors/ubuntu-stig-preflight](collectors/ubuntu-stig-preflight) |
 | CMMC Evidence Prep | 0.1.0 | metadata-preview | shell collector bundle | [collectors/cmmc-evidence-prep](collectors/cmmc-evidence-prep) |

@@ -34,11 +34,12 @@
         {
             "slug": "k8s-resource-audit",
             "name": "Kubernetes Resource Audit",
-            "version": "0.1.0",
+            "version": "0.2.0",
             "status": "public-preview",
             "safety_level": "Level 2: sensitive cluster configuration inventory; internal review required",
-            "summary": "Collects customer-confidential Kubernetes operations, Pending-pod forensics, version-lifecycle, metadata-only security posture, and offline image supply-chain signals for a production-readiness diagnostic bundle.",
+            "summary": "Collects customer-confidential Kubernetes operations, optional usage samples, Pending-pod forensics, version-lifecycle, metadata-only security posture, and offline image supply-chain signals through the supported SaaS evaluator contract.",
             "bundle_schema_version": "2026.06",
+            "bundle_contract_version": "1.0.0",
             "contains_sensitive_data": true,
             "handling_state": "raw",
             "upload_safe_after_review": true,
@@ -59,7 +60,8 @@
                 "Pod and controller image references, resolved digests, and pull failures",
                 "Optional normalized local Syft, Grype, Trivy, and version results",
                 "Service, ingress, storage, and configuration references",
-                "Diagnostic logs produced by the collector run"
+                "Optional node and per-container usage samples from the metrics API",
+                "Machine-readable capability coverage and advisor input index"
             ],
             "does_not_collect": [
                 "Kubernetes Secret objects or values",
@@ -70,6 +72,79 @@
                 "Container filesystem contents",
                 "Live workload traffic"
             ],
+            "execution_policy": {
+                "local_collection_only": true,
+                "requires_explicit_upload_step": true,
+                "permits_remediation": false,
+                "metrics_sampling_optional": true,
+                "notes": [
+                    "The collector only reads through the selected kubectl context and never uploads a bundle.",
+                    "Missing metrics or permissions are recorded as unavailable capabilities instead of failing the inventory bundle."
+                ]
+            },
+            "bundle_spec": {
+                "bundle_metadata": [
+                    "bundle_schema_version",
+                    "bundle_contract_version",
+                    "collector_name",
+                    "collector_version",
+                    "created_at",
+                    "contains_sensitive_data",
+                    "handling_state",
+                    "upload_safe_after_review",
+                    "capabilities"
+                ],
+                "capabilities": [
+                    "cluster_inventory",
+                    "workload_inventory",
+                    "resource_policy_inventory",
+                    "network_storage_inventory",
+                    "usage_samples",
+                    "advisor_inputs"
+                ],
+                "public_responsibilities": [
+                    "Capture and hash inventory, request/limit data, and optional usage samples.",
+                    "Declare actual capability coverage for worker validation."
+                ],
+                "private_responsibilities": [
+                    "Generate summary CSVs, advisor recommendations, findings, and report variants.",
+                    "Report possible and unavailable checks under a pinned ruleset."
+                ],
+                "compatibility_matrix": [
+                    {
+                        "collector_version": "0.1.0",
+                        "bundle_schema_version": "2026.05",
+                        "bundle_contract_version": null,
+                        "evaluator_versions": [
+                            "0.1.0"
+                        ],
+                        "mode": "legacy-inferred"
+                    },
+                    {
+                        "collector_version": "0.1.0",
+                        "bundle_schema_version": "2026.06",
+                        "bundle_contract_version": null,
+                        "evaluator_versions": [
+                            "0.1.0"
+                        ],
+                        "mode": "legacy-inferred"
+                    },
+                    {
+                        "collector_version": "0.2.0",
+                        "bundle_schema_version": "2026.06",
+                        "bundle_contract_version": "1.0.0",
+                        "evaluator_versions": [
+                            "0.1.0"
+                        ],
+                        "mode": "declared"
+                    }
+                ]
+            },
+            "sample_bundle": {
+                "fixture_path": "../collectors/k8s-resource-audit/fixtures/rich",
+                "data_classification": "synthetic-no-customer-data",
+                "description": "Synthetic raw-contract bundle that exercises every evaluator capability."
+            },
             "security_posture": {
                 "report_section": "Security Posture",
                 "collection_mode": "metadata-only",
@@ -118,23 +193,23 @@
                 "share_safe": "Explicitly approved, non-sensitive output with no raw coverage."
             },
             "download": {
-                "artifact_url": "/downloads/collectors/k8s-resource-audit/0.1.0/k8s-resource-audit-0.1.0.tar.gz",
+                "artifact_url": "/downloads/collectors/k8s-resource-audit/0.2.0/k8s-resource-audit-0.2.0.tar.gz",
                 "package_format": "tar.gz release bundle",
-                "checksum_sha256": "6f7c740b64d3ff16b9581c64e75f615ed725c523f678de3efb3497549fa8a324",
-                "checksum_url": "/downloads/collectors/k8s-resource-audit/0.1.0/SHA256SUMS",
-                "release_notes_url": "/downloads/collectors/k8s-resource-audit/0.1.0/README.md",
+                "checksum_sha256": "bf1cf65eac994d0caf9006ee8d2e4ffb7d327254e1d6b297347fde5323dbfa2e",
+                "checksum_url": "/downloads/collectors/k8s-resource-audit/0.2.0/SHA256SUMS",
+                "release_notes_url": "/downloads/collectors/k8s-resource-audit/0.2.0/README.md",
                 "signature_url": null,
                 "signing_status": "checksum-published unsigned public preview",
                 "public_key_ref": "https://github.com/tacitness/tstools/tree/main/signing"
             },
             "release_flow": {
                 "channel": "public-preview",
-                "published_at": "2026-06-27",
+                "published_at": "2026-08-08",
                 "install_steps": [
-                    "curl -fsSLO https://tacitsoft.dev/downloads/collectors/k8s-resource-audit/0.1.0/k8s-resource-audit-0.1.0.tar.gz",
-                    "curl -fsSLO https://tacitsoft.dev/downloads/collectors/k8s-resource-audit/0.1.0/SHA256SUMS",
+                    "curl -fsSLO https://tacitsoft.dev/downloads/collectors/k8s-resource-audit/0.2.0/k8s-resource-audit-0.2.0.tar.gz",
+                    "curl -fsSLO https://tacitsoft.dev/downloads/collectors/k8s-resource-audit/0.2.0/SHA256SUMS",
                     "sha256sum -c SHA256SUMS",
-                    "tar -xzf k8s-resource-audit-0.1.0.tar.gz",
+                    "tar -xzf k8s-resource-audit-0.2.0.tar.gz",
                     "./k8s-resource-audit/install.sh --prefix ./out/k8s-resource-audit"
                 ],
                 "dry_run_steps": [
@@ -143,19 +218,22 @@
                 ],
                 "bundle_expectations": [
                     "The bundle is created locally under the output path and is not uploaded automatically.",
+                    "bundle.json identifies collector, schema, and contract versions, cluster context, safety flags, and capability coverage.",
                     "Raw inventory is customer-confidential: bundle.json sets contains_sensitive_data=true and handling_state=raw.",
                     "upload_safe_after_review permits controlled internal upload only; it never makes raw content customer-shareable.",
                     "redaction/coverage.json records raw, redacted, omitted, or not-collected status for every artifact class.",
                     "bundle.json and redaction/coverage.json are included in the manifest and checksum chain.",
                     "Files left under raw/ remain raw regardless of a conflicting coverage claim.",
-                    "raw/ contains sanitized Kubernetes metadata without Secret objects or values, environment values, arbitrary annotations, or live traffic capture."
+                    "raw/ contains sanitized Kubernetes metadata without Secret objects or values, environment values, arbitrary annotations, or live traffic capture.",
+                    "Reports identify checks unavailable because optional collector capabilities were missing."
                 ]
             },
-            "sample_bundle": {
+            "share_safe_sample_bundle": {
                 "fixture_path": "tests/Fixtures/diagnostics/k8s-resource-audit/sample-share-safe-bundle",
                 "description": "Pseudonymous share-safe fixture with no raw customer identifiers."
             },
             "source_references": [
+                "docs/collectors/k8s-resource-audit-contract.md",
                 "docs/strategies/cmmc-stig-diagnostics-saas-platform.md",
                 "docs/strategies/tacitsoft-full-spectrum-strategy-map.md"
             ]
