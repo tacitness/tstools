@@ -1,10 +1,10 @@
 # Ubuntu STIG Preflight
 
 - Slug: `ubuntu-stig-preflight`
-- Version: `0.1.0`
-- Status: `metadata-preview`
+- Version: `1.0.0`
+- Status: `public-preview`
 - Safety Level: Level 3: Logs or identity/auth data, strong redaction required.
-- Package Format: shell collector bundle
+- Package Format: tar.gz shell collector release
 
 Collects Ubuntu STIG and CMMC readiness evidence for SSHD, PAM, auditd, sudo, sysctl, AppArmor, AIDE, chrony, and session-timeout review without applying remediation changes.
 
@@ -17,7 +17,7 @@ Collects Ubuntu STIG and CMMC readiness evidence for SSHD, PAM, auditd, sudo, sy
 ## Collects
 
 - Ubuntu release, kernel, package, service, and STIG baseline facts
-- SSHD, PAM, auditd, sudo, sysctl, AppArmor, AIDE, chrony, and session-timeout state
+- Sanitized SSHD, PAM, auditd, sudo, sysctl, AppArmor, AIDE, and chrony posture
 - USG/SCC/STIG readiness inputs and dry-run evidence references where present
 - Authentication transition and rollout-risk indicators needed for human remediation planning
 - Collector manifest, checksums, normalized findings, and review-ready evidence inventory
@@ -28,6 +28,7 @@ Collects Ubuntu STIG and CMMC readiness evidence for SSHD, PAM, auditd, sudo, sy
 - Private SSH keys
 - Automatic remediation output
 - Secrets from application stores or user home directories
+- Hostnames, usernames, account names, internal endpoints, or policy principals
 - Assessment submissions to STIGViewer, eMASS, or third-party portals
 
 ## Bundle Contents
@@ -44,16 +45,22 @@ Collects Ubuntu STIG and CMMC readiness evidence for SSHD, PAM, auditd, sudo, sy
 
 ## Download Metadata
 
-- Artifact URL: pending
-- SHA-256: `pending-release-sha256`
-- Checksum URL: pending
-- Release Notes: pending
-- Signature URL: pending
-- Signing Status: `placeholder-pending-signed-release`
+- Artifact URL: /downloads/collectors/ubuntu-stig-preflight/1.0.0/ubuntu-stig-preflight-1.0.0.tar.gz
+- SHA-256: `b33ee1e39c77582dd854c87f647c38dcfc4840bf9d7eddc3b719e4a7078d71ad`
+- Checksum URL: /downloads/collectors/ubuntu-stig-preflight/1.0.0/SHA256SUMS
+- Release Notes: /downloads/collectors/ubuntu-stig-preflight/1.0.0/README.md
+- Signature URL: /downloads/collectors/ubuntu-stig-preflight/1.0.0/SHA256SUMS.sig
+- Signing Status: `checksum and detached release signature published`
 - Public Key Reference: https://github.com/tacitness/tstools/tree/main/signing
 
 ## Release Flow
 
+- Install: `curl -fsSLO https://tacitsoft.dev/downloads/collectors/ubuntu-stig-preflight/1.0.0/ubuntu-stig-preflight-1.0.0.tar.gz`
+- Install: `curl -fsSLO https://tacitsoft.dev/downloads/collectors/ubuntu-stig-preflight/1.0.0/SHA256SUMS`
+- Install: `curl -fsSLO https://tacitsoft.dev/downloads/collectors/ubuntu-stig-preflight/1.0.0/SHA256SUMS.sig`
+- Install: `sha256sum -c SHA256SUMS`
+- Install: `tar -xzf ubuntu-stig-preflight-1.0.0.tar.gz`
+- Install: `./ubuntu-stig-preflight/install.sh --prefix ./out/ubuntu-stig-preflight`
 
 ## Source References
 

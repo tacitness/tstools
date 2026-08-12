@@ -405,10 +405,16 @@
         {
             "slug": "ubuntu-stig-preflight",
             "name": "Ubuntu STIG Preflight",
-            "version": "0.1.0",
-            "status": "metadata-preview",
+            "version": "1.0.0",
+            "status": "public-preview",
             "safety_level": "Level 3: Logs or identity/auth data, strong redaction required.",
             "summary": "Collects Ubuntu STIG and CMMC readiness evidence for SSHD, PAM, auditd, sudo, sysctl, AppArmor, AIDE, chrony, and session-timeout review without applying remediation changes.",
+            "bundle_schema_version": "2026.06",
+            "bundle_contract_version": "1.0.0",
+            "contains_sensitive_data": true,
+            "handling_state": "raw",
+            "upload_safe_after_review": true,
+            "customer_shareable": false,
             "platforms": [
                 "Ubuntu 20.04",
                 "Ubuntu 22.04",
@@ -416,7 +422,7 @@
             ],
             "collects": [
                 "Ubuntu release, kernel, package, service, and STIG baseline facts",
-                "SSHD, PAM, auditd, sudo, sysctl, AppArmor, AIDE, chrony, and session-timeout state",
+                "Sanitized SSHD, PAM, auditd, sudo, sysctl, AppArmor, AIDE, and chrony posture",
                 "USG/SCC/STIG readiness inputs and dry-run evidence references where present",
                 "Authentication transition and rollout-risk indicators needed for human remediation planning",
                 "Collector manifest, checksums, normalized findings, and review-ready evidence inventory"
@@ -426,6 +432,7 @@
                 "Private SSH keys",
                 "Automatic remediation output",
                 "Secrets from application stores or user home directories",
+                "Hostnames, usernames, account names, internal endpoints, or policy principals",
                 "Assessment submissions to STIGViewer, eMASS, or third-party portals"
             ],
             "readiness_surfaces": [
@@ -458,8 +465,7 @@
                 {
                     "surface": "auditd service, rules, and lockout state",
                     "artifacts": [
-                        "raw/auditd/status.txt",
-                        "raw/auditd/rules.txt"
+                        "raw/auditd/audit-summary.txt"
                     ],
                     "control_families": [
                         "AU"
@@ -539,14 +545,15 @@
                 }
             ],
             "bundle_schema": {
-                "bundle_schema_version": "2026.05",
+                "bundle_schema_version": "2026.06",
                 "collector_name": "ubuntu-stig-preflight",
-                "collector_version": "0.1.0",
+                "collector_version": "1.0.0",
                 "host_count": "Single host today; fleet aggregation later",
                 "platform": "ubuntu",
                 "contains_sensitive_data": true,
                 "upload_safe_after_review": true,
-                "customer_notes": "optional"
+                "customer_notes": "optional",
+                "handling_state": "raw"
             },
             "sensitivity_profile": {
                 "level": "level_3",
@@ -594,12 +601,28 @@
                 "Separates raw artifacts from normalized findings so later rulesets can add control logic without changing collection scope."
             ],
             "download": {
-                "artifact_url": null,
-                "package_format": "shell collector bundle",
-                "checksum_sha256": "pending-release-sha256",
-                "signature_url": null,
-                "signing_status": "placeholder-pending-signed-release",
-                "public_key_ref": "https://github.com/tacitness/tstools/tree/main/signing"
+                "artifact_url": "/downloads/collectors/ubuntu-stig-preflight/1.0.0/ubuntu-stig-preflight-1.0.0.tar.gz",
+                "package_format": "tar.gz shell collector release",
+                "checksum_sha256": "b33ee1e39c77582dd854c87f647c38dcfc4840bf9d7eddc3b719e4a7078d71ad",
+                "checksum_url": "/downloads/collectors/ubuntu-stig-preflight/1.0.0/SHA256SUMS",
+                "signature_url": "/downloads/collectors/ubuntu-stig-preflight/1.0.0/SHA256SUMS.sig",
+                "release_notes_url": "/downloads/collectors/ubuntu-stig-preflight/1.0.0/README.md",
+                "sbom_url": "/downloads/collectors/ubuntu-stig-preflight/1.0.0/SBOM.spdx.json",
+                "provenance_url": "/downloads/collectors/ubuntu-stig-preflight/1.0.0/provenance.json",
+                "signing_status": "checksum and detached release signature published",
+                "public_key_ref": "/downloads/collectors/ubuntu-stig-preflight/1.0.0/release-signing.pub"
+            },
+            "release_flow": {
+                "channel": "public-preview",
+                "published_at": "2026-08-12",
+                "install_steps": [
+                    "curl -fsSLO https://tacitsoft.dev/downloads/collectors/ubuntu-stig-preflight/1.0.0/ubuntu-stig-preflight-1.0.0.tar.gz",
+                    "curl -fsSLO https://tacitsoft.dev/downloads/collectors/ubuntu-stig-preflight/1.0.0/SHA256SUMS",
+                    "curl -fsSLO https://tacitsoft.dev/downloads/collectors/ubuntu-stig-preflight/1.0.0/SHA256SUMS.sig",
+                    "sha256sum -c SHA256SUMS",
+                    "tar -xzf ubuntu-stig-preflight-1.0.0.tar.gz",
+                    "./ubuntu-stig-preflight/install.sh --prefix ./out/ubuntu-stig-preflight"
+                ]
             },
             "source_references": [
                 "docs/strategies/cmmc-stig-diagnostics-saas-platform.md",
@@ -609,13 +632,20 @@
         {
             "slug": "cmmc-evidence-prep",
             "name": "CMMC Evidence Prep",
-            "version": "0.1.0",
-            "status": "metadata-preview",
+            "version": "1.0.0",
+            "status": "public-preview",
             "safety_level": "Level 3: compliance evidence preparation",
             "summary": "Builds a control-family-oriented evidence-prep bundle for CMMC Level 2 readiness, audit artifact planning, and later control mapping.",
+            "bundle_schema_version": "2026.06",
+            "bundle_contract_version": "1.0.0",
+            "contains_sensitive_data": true,
+            "handling_state": "raw",
+            "upload_safe_after_review": true,
+            "customer_shareable": false,
             "platforms": [
-                "Linux",
-                "CMMC Level 2 evidence workflows"
+                "Ubuntu 20.04",
+                "Ubuntu 22.04",
+                "Ubuntu 24.04"
             ],
             "scope": "Separate from the generic Linux baseline: this track organizes artifacts around CMMC evidence expectations instead of broad host posture inventory.",
             "collects": [
@@ -645,8 +675,8 @@
                 "SI"
             ],
             "evidence_artifacts": [
-                "System boundary and enclave notes",
-                "Asset inventory and system ownership roster",
+                "Ubuntu release metadata without host identity",
+                "Sanitized system and human account counts",
                 "Control-family policy and procedure references",
                 "Identity, access, MFA, and privileged account evidence pointers",
                 "Audit logging, retention, and review evidence pointers",
@@ -662,12 +692,28 @@
                 "export:evidence-artifact-registry"
             ],
             "download": {
-                "artifact_url": null,
-                "package_format": "shell collector bundle",
-                "checksum_sha256": "pending-release-sha256",
-                "signature_url": null,
-                "signing_status": "placeholder-pending-signed-release",
-                "public_key_ref": "https://github.com/tacitness/tstools/tree/main/signing"
+                "artifact_url": "/downloads/collectors/cmmc-evidence-prep/1.0.0/cmmc-evidence-prep-1.0.0.tar.gz",
+                "package_format": "tar.gz shell collector release",
+                "checksum_sha256": "39a1a084118f2018dd7617fdd629eeb2245d3cff3dea8e3b6684642a863fc008",
+                "checksum_url": "/downloads/collectors/cmmc-evidence-prep/1.0.0/SHA256SUMS",
+                "signature_url": "/downloads/collectors/cmmc-evidence-prep/1.0.0/SHA256SUMS.sig",
+                "release_notes_url": "/downloads/collectors/cmmc-evidence-prep/1.0.0/README.md",
+                "sbom_url": "/downloads/collectors/cmmc-evidence-prep/1.0.0/SBOM.spdx.json",
+                "provenance_url": "/downloads/collectors/cmmc-evidence-prep/1.0.0/provenance.json",
+                "signing_status": "checksum and detached release signature published",
+                "public_key_ref": "/downloads/collectors/cmmc-evidence-prep/1.0.0/release-signing.pub"
+            },
+            "release_flow": {
+                "channel": "public-preview",
+                "published_at": "2026-08-12",
+                "install_steps": [
+                    "curl -fsSLO https://tacitsoft.dev/downloads/collectors/cmmc-evidence-prep/1.0.0/cmmc-evidence-prep-1.0.0.tar.gz",
+                    "curl -fsSLO https://tacitsoft.dev/downloads/collectors/cmmc-evidence-prep/1.0.0/SHA256SUMS",
+                    "curl -fsSLO https://tacitsoft.dev/downloads/collectors/cmmc-evidence-prep/1.0.0/SHA256SUMS.sig",
+                    "sha256sum -c SHA256SUMS",
+                    "tar -xzf cmmc-evidence-prep-1.0.0.tar.gz",
+                    "./cmmc-evidence-prep/install.sh --prefix ./out/cmmc-evidence-prep"
+                ]
             },
             "source_references": [
                 "docs/strategies/cmmc-stig-diagnostics-saas-platform.md",

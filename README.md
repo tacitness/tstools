@@ -37,8 +37,8 @@ Primary catalog:
 | --- | --- | --- | --- | --- |
 | Kubernetes Resource Audit | 0.2.0 | public-preview | tar.gz release bundle | [collectors/k8s-resource-audit](collectors/k8s-resource-audit) |
 | Linux Baseline | 0.1.0 | metadata-preview | shell collector bundle | [collectors/linux-baseline](collectors/linux-baseline) |
-| Ubuntu STIG Preflight | 0.1.0 | metadata-preview | shell collector bundle | [collectors/ubuntu-stig-preflight](collectors/ubuntu-stig-preflight) |
-| CMMC Evidence Prep | 0.1.0 | metadata-preview | shell collector bundle | [collectors/cmmc-evidence-prep](collectors/cmmc-evidence-prep) |
+| Ubuntu STIG Preflight | 1.0.0 | public-preview | tar.gz shell collector release | [collectors/ubuntu-stig-preflight](collectors/ubuntu-stig-preflight) |
+| CMMC Evidence Prep | 1.0.0 | public-preview | tar.gz shell collector release | [collectors/cmmc-evidence-prep](collectors/cmmc-evidence-prep) |
 | Linux Crash RCA Preflight | 1.0.0 | public-preview | tar.gz local preflight release | [collectors/linux-crash-rca](collectors/linux-crash-rca) |
 
 ## Trust Model

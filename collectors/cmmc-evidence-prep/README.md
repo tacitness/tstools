@@ -1,17 +1,18 @@
 # CMMC Evidence Prep
 
 - Slug: `cmmc-evidence-prep`
-- Version: `0.1.0`
-- Status: `metadata-preview`
+- Version: `1.0.0`
+- Status: `public-preview`
 - Safety Level: Level 3: compliance evidence preparation
-- Package Format: shell collector bundle
+- Package Format: tar.gz shell collector release
 
 Builds a control-family-oriented evidence-prep bundle for CMMC Level 2 readiness, audit artifact planning, and later control mapping.
 
 ## Platforms
 
-- Linux
-- CMMC Level 2 evidence workflows
+- Ubuntu 20.04
+- Ubuntu 22.04
+- Ubuntu 24.04
 
 ## Collects
 
@@ -40,16 +41,22 @@ Builds a control-family-oriented evidence-prep bundle for CMMC Level 2 readiness
 
 ## Download Metadata
 
-- Artifact URL: pending
-- SHA-256: `pending-release-sha256`
-- Checksum URL: pending
-- Release Notes: pending
-- Signature URL: pending
-- Signing Status: `placeholder-pending-signed-release`
+- Artifact URL: /downloads/collectors/cmmc-evidence-prep/1.0.0/cmmc-evidence-prep-1.0.0.tar.gz
+- SHA-256: `39a1a084118f2018dd7617fdd629eeb2245d3cff3dea8e3b6684642a863fc008`
+- Checksum URL: /downloads/collectors/cmmc-evidence-prep/1.0.0/SHA256SUMS
+- Release Notes: /downloads/collectors/cmmc-evidence-prep/1.0.0/README.md
+- Signature URL: /downloads/collectors/cmmc-evidence-prep/1.0.0/SHA256SUMS.sig
+- Signing Status: `checksum and detached release signature published`
 - Public Key Reference: https://github.com/tacitness/tstools/tree/main/signing
 
 ## Release Flow
 
+- Install: `curl -fsSLO https://tacitsoft.dev/downloads/collectors/cmmc-evidence-prep/1.0.0/cmmc-evidence-prep-1.0.0.tar.gz`
+- Install: `curl -fsSLO https://tacitsoft.dev/downloads/collectors/cmmc-evidence-prep/1.0.0/SHA256SUMS`
+- Install: `curl -fsSLO https://tacitsoft.dev/downloads/collectors/cmmc-evidence-prep/1.0.0/SHA256SUMS.sig`
+- Install: `sha256sum -c SHA256SUMS`
+- Install: `tar -xzf cmmc-evidence-prep-1.0.0.tar.gz`
+- Install: `./cmmc-evidence-prep/install.sh --prefix ./out/cmmc-evidence-prep`
 
 ## Source References
 

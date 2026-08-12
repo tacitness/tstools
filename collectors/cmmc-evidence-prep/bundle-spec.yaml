@@ -1,14 +1,15 @@
 name: 'cmmc-evidence-prep'
 display_name: 'CMMC Evidence Prep'
-version: '0.1.0'
-status: 'metadata-preview'
+version: '1.0.0'
+status: 'public-preview'
 summary: 'Builds a control-family-oriented evidence-prep bundle for CMMC Level 2 readiness, audit artifact planning, and later control mapping.'
 safety_level: 'Level 3: compliance evidence preparation'
 schema_version: '2026.06'
 bundle_schema_version: '2026.06'
 platforms:
-  - 'Linux'
-  - 'CMMC Level 2 evidence workflows'
+  - 'Ubuntu 20.04'
+  - 'Ubuntu 22.04'
+  - 'Ubuntu 24.04'
 bundle_contents:
   - 'bundle.json'
   - 'manifest.json'
@@ -29,14 +30,25 @@ does_not_collect:
   - 'Customer proprietary evidence unless explicitly added'
   - 'Assessment submissions to third-party systems'
 download:
-  package_format: 'shell collector bundle'
-  artifact_url: null
-  checksum_sha256: 'pending-release-sha256'
-  checksum_url: null
-  release_notes_url: null
-  signature_url: null
-  signing_status: 'placeholder-pending-signed-release'
+  package_format: 'tar.gz shell collector release'
+  artifact_url: '/downloads/collectors/cmmc-evidence-prep/1.0.0/cmmc-evidence-prep-1.0.0.tar.gz'
+  checksum_sha256: '39a1a084118f2018dd7617fdd629eeb2245d3cff3dea8e3b6684642a863fc008'
+  checksum_url: '/downloads/collectors/cmmc-evidence-prep/1.0.0/SHA256SUMS'
+  release_notes_url: '/downloads/collectors/cmmc-evidence-prep/1.0.0/README.md'
+  signature_url: '/downloads/collectors/cmmc-evidence-prep/1.0.0/SHA256SUMS.sig'
+  signing_status: 'checksum and detached release signature published'
   public_key_ref: 'https://github.com/tacitness/tstools/tree/main/signing'
 source_references:
   - 'docs/strategies/cmmc-stig-diagnostics-saas-platform.md'
   - 'docs/strategies/tacitsoft-full-spectrum-strategy-map.md'
+bundle_contract_version: '1.0.0'
+release_flow:
+  channel: 'public-preview'
+  published_at: '2026-08-12'
+  install_steps:
+    - 'curl -fsSLO https://tacitsoft.dev/downloads/collectors/cmmc-evidence-prep/1.0.0/cmmc-evidence-prep-1.0.0.tar.gz'
+    - 'curl -fsSLO https://tacitsoft.dev/downloads/collectors/cmmc-evidence-prep/1.0.0/SHA256SUMS'
+    - 'curl -fsSLO https://tacitsoft.dev/downloads/collectors/cmmc-evidence-prep/1.0.0/SHA256SUMS.sig'
+    - 'sha256sum -c SHA256SUMS'
+    - 'tar -xzf cmmc-evidence-prep-1.0.0.tar.gz'
+    - './cmmc-evidence-prep/install.sh --prefix ./out/cmmc-evidence-prep'
